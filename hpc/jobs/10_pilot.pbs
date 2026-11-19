@@ -1,0 +1,17 @@
+#!/bin/bash
+#PBS -N gbgrid-pilot
+#PBS -l select=1:ncpus=1:mem=4gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+# Phase 1 pilot (22-28 Oct 2026, spans the BST->GMT change): ~45 requests, <1 MB raw.
+# Requires compute-node HTTPS (check with 00_connectivity.pbs first).
+#   qsub hpc/jobs/10_pilot.pbs
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+START=2026-10-22 END=2026-10-28 LABEL="pilot-${START}_${END}"
+
+# Raw snapshots go straight to persistent storage: each is written atomically,
+# so an interrupted job keeps every completed partition and can be resubmitted.
+gbgrid fetch all --start "$START" --end "$END"
+
+export START END LABEL
+bash "$GBGRID_REPO/hpc/scripts/build_and_promote.sh"

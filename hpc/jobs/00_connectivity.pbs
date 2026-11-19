@@ -1,0 +1,15 @@
+#!/bin/bash
+#PBS -N gbgrid-net
+#PBS -l select=1:ncpus=1:mem=1gb
+#PBS -l walltime=00:10:00
+#PBS -j oe
+# Does a COMPUTE node have outbound HTTPS? Three tiny requests; no data kept.
+# Submit from the repo root:  qsub hpc/jobs/00_connectivity.pbs
+echo "host=$(hostname) time=$(date -u +%FT%TZ)"
+env | grep -i '_proxy=' || echo "(no proxy variables set)"
+for url in \
+  "https://data.elexon.co.uk/bmrs/api/v1/balancing/settlement/system-prices/2026-10-25?format=json" \
+  "https://api.neso.energy/api/3/action/datastore_search?resource_id=aa9d4303-b7ec-4881-be07-16bad8824ab6&limit=1" \
+  "https://pypi.org/simple/pyarrow/"; do
+  curl -sS -o /dev/null --max-time 30 -w "HTTP %{http_code} %{time_total}s  ${url}\n" "$url" || echo "FAILED ${url}"
+done

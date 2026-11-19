@@ -1,0 +1,15 @@
+#!/bin/bash
+#PBS -N gbgrid-fetch
+#PBS -l select=1:ncpus=1:mem=2gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+# Resumable, rate-limited backfill. One sequential job (not an array) keeps
+# request rates polite; a full year is roughly 1,900 requests (~30-40 min).
+#   qsub -v START=2025-01-01,END=2025-12-31 hpc/jobs/20_fetch.pbs
+#   qsub -v START=2025-01-01,END=2025-01-31,DATASETS="system_prices wind_outturn" hpc/jobs/20_fetch.pbs
+# Resubmitting the same command after a failure fetches only missing partitions.
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+: "${START:?qsub -v START=YYYY-MM-DD,END=YYYY-MM-DD}" "${END:?}"
+# shellcheck disable=SC2086
+gbgrid fetch ${DATASETS:-all} --start "$START" --end "$END"
+du -sh "$GBGRID_RAW_DIR"

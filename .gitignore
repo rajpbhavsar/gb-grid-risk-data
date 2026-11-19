@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+.env
+.DS_Store
+# data never lives in the repository (see docs/hpc_setup.md)
+data/**
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.parquet
+# per-user HPC config and PBS job output
+hpc/env.sh
+*.o[0-9]*
+*.e[0-9]*
+build/
+dist/

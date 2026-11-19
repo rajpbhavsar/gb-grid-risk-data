@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gb-grid-risk-data"
+version = "0.2.0"
+description = "Point-in-time-aware open data for GB imbalance-price risk, renewable forecasts and transmission constraints"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Raj Bhavsar"}]
+maintainers = [{name = "Raj Bhavsar"}]
+keywords = ["Great Britain", "electricity", "balancing", "imbalance price", "constraints",
+            "wind forecast", "point-in-time", "open data"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "pyarrow>=14",
+    "pandas>=2.0",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+examples = ["matplotlib>=3.7"]
+dev = ["pytest>=8"]
+# kept for backward compatibility with v0.1 install instructions
+parquet = []
+
+[project.scripts]
+gbgrid = "gbgrid.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

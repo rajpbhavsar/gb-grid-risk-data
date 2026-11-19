@@ -1,0 +1,8 @@
+#!/bin/bash
+#PBS -N gbgrid-tests
+#PBS -l select=1:ncpus=1:mem=2gb
+#PBS -l walltime=00:20:00
+#PBS -j oe
+# Offline unit tests on a compute node.  qsub hpc/jobs/05_tests.pbs
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+python -m pytest -q -p no:cacheprovider

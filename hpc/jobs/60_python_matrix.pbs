@@ -1,0 +1,40 @@
+#!/bin/bash
+#PBS -N gbgrid-pymatrix
+#PBS -l select=1:ncpus=1:mem=8gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+# Python version matrix, from the built wheel and outside the source tree: the offline test suite,
+# the README quickstart and both notebooks against a data archive. Installs packages from PyPI into
+# $TMPDIR only; reads data, writes nothing persistent.
+#   qsub -v ARCHIVE=$GBGRID_RELEASE_DIR/gb-grid-risk-data-2025-v<version>.tar.gz hpc/jobs/60_python_matrix.pbs
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+: "${ARCHIVE:?qsub -v ARCHIVE=<data archive .tar.gz>}"
+SHA=$(cut -d' ' -f1 "$ARCHIVE.sha256")
+PY_MODULES=${PY_MODULES:-"Python/3.10.8-GCCcore-12.2.0 Python/3.11.5-GCCcore-13.2.0 Python/3.12.3-GCCcore-13.3.0 Python/3.13.5-GCCcore-14.3.0"}
+W="$TMPDIR/matrix"
+mkdir -p "$W/dist" "$W/srctree" "$W/repo"
+# build from an exported copy of the committed tree, so the checkout stays untouched
+(cd "$GBGRID_REPO" && git archive HEAD) | tar -x -C "$W/srctree"
+pip wheel --no-deps -q -w "$W/dist" "$W/srctree"
+WHEEL=$(ls "$W"/dist/gb_grid_risk_data-*.whl)
+echo "wheel: $(basename "$WHEEL") from commit $GBGRID_GIT_COMMIT"
+(cd "$W/srctree" && tar -cf - --exclude=./src .) | tar -x -C "$W/repo"   # tests import the wheel, not src/
+deactivate
+for MOD in $PY_MODULES; do
+    set +u; module purge; module load tools/prod >/dev/null 2>&1 || true; module load "$MOD"; set -u
+    TAG="${MOD//\//_}"
+    python -m venv "$W/venv-$TAG"
+    # shellcheck source=/dev/null
+    source "$W/venv-$TAG/bin/activate"
+    pip install -q --upgrade pip
+    pip install -q "$WHEEL[dev,examples]"
+    echo "=== $(python --version): $(python -c 'import gbgrid, pandas, pyarrow; print("gbgrid", gbgrid.__version__, "| pandas", pandas.__version__, "| pyarrow", pyarrow.__version__)')"
+    (cd "$W/repo" && python -m pytest -q -p no:cacheprovider -o pythonpath= -W ignore::UserWarning)
+    python "$W/repo/tests/readme_quickstart.py" --readme "$W/repo/README.md" --archive "$ARCHIVE" \
+        --sha256 "$SHA" --work "$W/qs-$TAG"
+    REL=$(ls -d "$W/qs-$TAG"/cache/*/gb-grid-risk-data-*)
+    python "$W/repo/notebooks/run_notebooks.py" --data "$REL"
+    gbgrid verify "$REL/manifest.json"
+    deactivate
+done
+echo "MATRIX OK: $PY_MODULES"

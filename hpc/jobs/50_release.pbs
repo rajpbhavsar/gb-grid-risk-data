@@ -1,0 +1,25 @@
+#!/bin/bash
+#PBS -N gbgrid-release
+#PBS -l select=1:ncpus=1:mem=2gb
+#PBS -l walltime=00:30:00
+#PBS -j oe
+# Package a promoted, validated build as an immutable release CANDIDATE on persistent storage.
+# This publishes nothing: uploading to GitHub/Zenodo/Kaggle is a separate, approved, manual step.
+#   qsub -v LABEL=calendar-2025,VERSION=0.2.0rc1 hpc/jobs/50_release.pbs
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+: "${LABEL:?}" "${VERSION:?}"
+BUILD="$GBGRID_PROCESSED_DIR/$LABEL"
+gbgrid verify "$BUILD/manifest.json"
+gbgrid release --version "$VERSION" --processed "$BUILD" --include-raw --archive
+NAME=$(python -c "import json, sys; from gbgrid.cli import release_name; print(release_name(json.load(open(sys.argv[1])), sys.argv[2]))" "$BUILD/manifest.json" "$VERSION")
+cd "$GBGRID_RELEASE_DIR"
+(cd "$NAME" && sha256sum -c --quiet SHA256SUMS) && echo "SHA256SUMS verified"
+sha256sum -c "$NAME.tar.gz.sha256" "$NAME-raw.tar.gz.sha256"
+gbgrid verify "$NAME/manifest.json"
+# determinism: packaging the same build again must reproduce both archives byte for byte
+(cd "$GBGRID_REPO" && gbgrid release --version "$VERSION" --processed "$BUILD" --include-raw --archive \
+    --release-root "$TMPDIR/repack" > /dev/null)
+cmp "$NAME.tar.gz" "$TMPDIR/repack/$NAME.tar.gz"
+cmp "$NAME-raw.tar.gz" "$TMPDIR/repack/$NAME-raw.tar.gz"
+echo "re-packaging reproduced the data and raw archives byte for byte"
+du -sh "$NAME" "$NAME.tar.gz" "$NAME-raw.tar.gz"

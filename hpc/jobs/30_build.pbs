@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N gbgrid-build
+#PBS -l select=1:ncpus=1:mem=8gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+# Offline build + validation for a window; promotes outputs only if validation passes.
+#   qsub -v START=2025-01-01,END=2025-12-31,LABEL=2025 hpc/jobs/30_build.pbs
+#   qsub -v START=2025-01-01,END=2025-12-31,LABEL=2025,RELEASE_VERSION=0.2.0 hpc/jobs/30_build.pbs
+#   qsub -v START=2025-01-01,END=2025-12-31,LABEL=2025,FULL_RANGE=boundary_limits hpc/jobs/30_build.pbs
+#     (FULL_RANGE: rolling-window sources built over every archived date)
+# Memory: 8 GB is a cautious first request for a full year of NDF vintages (~1M rows);
+# check `qstat -fx <jobid> | grep resources_used` and scale down afterwards.
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+: "${START:?}" "${END:?}" "${LABEL:?}"
+export START END LABEL DATASETS FULL_RANGE BUILD_ARGS
+bash "$GBGRID_REPO/hpc/scripts/build_and_promote.sh"
+if [[ -n "${RELEASE_VERSION:-}" ]]; then
+    gbgrid release --version "$RELEASE_VERSION" --processed "$GBGRID_PROCESSED_DIR/$LABEL" --archive
+fi

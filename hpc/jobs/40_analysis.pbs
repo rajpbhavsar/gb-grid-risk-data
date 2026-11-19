@@ -1,0 +1,28 @@
+#!/bin/bash
+#PBS -N gbgrid-analysis
+#PBS -l select=1:ncpus=1:mem=4gb
+#PBS -l walltime=00:30:00
+#PBS -j oe
+# Research examples A-C, the 8 Jan 2025 case study, both notebooks and the health report, on a
+# promoted, validated build. Needs the [examples] extra.
+#   qsub -v LABEL=calendar-2025 hpc/jobs/40_analysis.pbs
+# Writes $GBGRID_DATA_ROOT/analysis/<LABEL>-<commit>/ (figures, summary.json, REPORT.md); never overwrites.
+source "${PBS_O_WORKDIR:-.}/hpc/scripts/common.sh"
+: "${LABEL:?qsub -v LABEL=<promoted build label>}"
+BUILD="$GBGRID_PROCESSED_DIR/$LABEL"
+gbgrid verify "$BUILD/manifest.json"
+REV="${GBGRID_GIT_COMMIT:0:12}"; [[ "$GBGRID_GIT_COMMIT" == *-dirty ]] && REV+="-dirty"
+OUT="$GBGRID_DATA_ROOT/analysis/${LABEL}-${REV}"
+if [[ -e "$OUT" ]]; then
+    echo "ERROR: $OUT exists; analysis outputs are immutable per build and code revision" >&2
+    exit 4
+fi
+WORK="$TMPDIR/analysis-$LABEL"
+python "$GBGRID_REPO/examples/research_report.py" --processed "$BUILD" --out "$WORK"
+python "$GBGRID_REPO/examples/case_study_2025_01_08.py" --data "$BUILD" --out "$WORK/case_study"
+python "$GBGRID_REPO/notebooks/run_notebooks.py" --data "$BUILD"   # both notebooks on the real build
+gbgrid health "$BUILD" --out "$WORK/DATASET_HEALTH.md"
+mkdir -p "$(dirname "$OUT")"
+cp -r "$WORK" "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+du -sh "$OUT"
+echo "Analysis written to $OUT"
