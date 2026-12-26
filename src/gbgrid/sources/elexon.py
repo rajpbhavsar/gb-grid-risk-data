@@ -28,7 +28,7 @@ def demand_outturn_url(day: str) -> str:
 
 
 def publish_window_url(dataset: str, day: str) -> str:
-    """All vintages of a forecast dataset published during one UTC day."""
+    """URL for the vintages of a forecast dataset published during one UTC day."""
     nxt = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
     return (f"{BASE}/datasets/{dataset}?publishDateTimeFrom={day}T00:00:00Z"
             f"&publishDateTimeTo={nxt}T00:00:00Z&format=json")

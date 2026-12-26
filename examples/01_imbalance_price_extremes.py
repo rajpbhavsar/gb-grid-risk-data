@@ -2,8 +2,9 @@
 of GB imbalance (system) prices.
 
 Ex-post characterisation only: no model is fitted and nothing here is a forecast.
-System prices are settlement prices (latest settlement run at retrieval), not prices
-anyone could trade at in advance. Negative and extreme values are valid observations
+System prices are settlement prices, in the version Elexon returned at retrieval; the
+settlement run behind each value is not identified. They are not prices anyone could
+trade at in advance. Negative and extreme values are valid observations
 and are never filtered.
 
     python examples/01_imbalance_price_extremes.py --processed "$GBGRID_PROCESSED_DIR" [--figure out.png]

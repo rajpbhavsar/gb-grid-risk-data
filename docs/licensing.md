@@ -4,6 +4,8 @@
 
 Terms were reviewed on 2026-11-18 and re-checked on 2026-11-19 from the pages linked below; every clause quoted here was found verbatim on 2026-11-19. Both publishers may change their terms, so re-check before every public release.
 
+Checked again on 2026-12-26: both NESO datasets still show the NESO Open Data Licence, and its text still permits redistribution with attribution. The Elexon Developer Portal (<https://developer.data.elexon.co.uk/>) states that the Insights Solution APIs are "governed by the BMRS Data Licence Terms and the BMRS API Terms of Use Policy". The Elexon licence pages themselves could not be opened by an automated check that day.
+
 ## NESO Data Portal
 
 - Licence: **NESO Open Data Licence v1.0** (<https://www.neso.energy/data-portal/neso-open-licence>), based on OGL v3.0 with NESO amendments. Licences are assigned per dataset. Both datasets used here (network congestion, constraint breakdown) show "NESO Open Data Licence" in their CKAN metadata.
@@ -44,10 +46,10 @@ Both source licences permit copying, publishing, distributing and adapting the d
 |---|---|---|---|
 | GitHub (repository) | code, docs, tiny fixtures only | MIT (code) | No data builds in git. |
 | GitHub Releases | release notes, the software package (wheel and sdist), and optionally the data archive | MIT for code; data per `ATTRIBUTION.md` | The data archive carries `ATTRIBUTION.md`, `README.md`, `CITATION.cff` and `SHA256SUMS`. |
-| Zenodo | the data archive (`gb-grid-risk-data-<coverage>-v<version>.tar.gz`) and, as a separate file, the raw archive (`...-raw.tar.gz`) | "Other (Attribution)" (`other-at`), with both licences and attribution statements in the description and notes | Gives the DOI and long-term archival copy. Draft: `zenodo.json` in the release's `-publication` folder. |
+| Zenodo | the data archive (`gb-grid-risk-data-<coverage>-v<version>.tar.gz`) | "Other (Attribution)" (`other-at`), with both licences and attribution statements in the description and notes | Gives the DOI and long-term archival copy. Draft: `zenodo.json` in the release's `-publication` folder. |
 | Kaggle | the contents of the data archive | "other" (licence stated in the description) | Draft: `kaggle_dataset-metadata.json` in the release's `-publication` folder, created with `isPrivate: true`. |
 
-Raw API responses (the separate `...-raw.tar.gz`, produced by `gbgrid release --include-raw`) fall under the same terms as the derived tables. Publishing them would let users rebuild the data exactly from source bytes. As of 0.2.1 the raw archive is not public, and nothing has been deposited on Zenodo or Kaggle; the table above describes the plan for each platform.
+Raw API responses (the separate `...-raw.tar.gz`, produced by `gbgrid release --include-raw`) fall under the same terms as the derived tables. The raw archive is not public, and there is no current plan to publish it. As of 0.2.1, nothing has been deposited on Zenodo or Kaggle; the table above describes the plan for each platform.
 
 ## Release rules
 

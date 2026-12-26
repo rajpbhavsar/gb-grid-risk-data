@@ -5,18 +5,18 @@
 Versioned tables of Great Britain's electricity balancing data for 2025:
 - half-hourly imbalance prices;
 - wind and demand outturns;
-- every published wind and demand forecast vintage;
+- wind and demand forecast vintages, with their publication times;
 - NESO constraint costs.
 
 Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can select only those published by a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
 
 **[Download the 2025 data](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz)** (4.5 MB, Parquet) or see [Getting the data](#getting-the-data).
 
-The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixes a bug that left some summer demand-forecast features empty; the data tables were not affected ([changelog](CHANGELOG.md)).
+The current versions are data 0.2.0 and Python package 0.2.1. Do not use package 0.2.0: it could leave summer demand-forecast features empty, and could select later forecasts if your decision-time column was named `_key`. The data tables were not affected ([changelog](CHANGELOG.md)).
 
 ![Imbalance price by decile of the day-ahead wind forecast, 2025](docs/figures/2025/B1_price_by_wind_forecast_decile.png)
 
-*GB system price against the wind forecast that was available at 09:00 UTC on the previous day, for all 17,520 settlement periods of 2025.*
+*GB system price against the latest wind forecast published by 09:00 UTC on the previous day, for all 17,520 settlement periods of 2025.*
 - *Forecasts are grouped into ten equal-count bins (deciles) of the forecast value.*
 - *The median price stays near £82 to £92/MWh up to a forecast of about 14 GW. It falls to £55/MWh in the windiest decile.*
 - *Across the deciles, the share of negative-price periods rises from 0.1% to 17.2%.*
@@ -36,12 +36,14 @@ The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixe
 | `system_prices` | Imbalance price (`system_sell_price_gbp_mwh`, equal to the buy price throughout 2025), net imbalance volume, accepted volumes | settlement period | 17,520 |
 | `wind_outturn` | Transmission-metered wind generation (FUELHH) | settlement period | 17,520 |
 | `demand_outturn` | Initial national and transmission demand (INDO, ITSDO) | settlement period | 17,520 |
-| `wind_forecast` | Every published WINDFOR vintage, with its publish time | publish time x target hour | 212,990 |
-| `demand_forecast` | Every published national demand forecast (NDF) vintage | publish time x settlement period | 1,027,373 |
+| `wind_forecast` | WINDFOR vintages, each with its publish time | publish time x target hour | 212,990 |
+| `demand_forecast` | National demand forecast (NDF) vintages, each with its publish time | publish time x settlement period | 1,027,373 |
 | `constraint_costs` | NESO constraint costs and volumes by category | day | 364 |
 | `boundary_limits` | NESO weekly boundary limits, as published | week x publication | 16,709 |
 
 The first six tables cover 1 January to 31 December 2025. NESO has no constraint-cost row for 8 April.
+
+The forecast tables hold every vintage that Elexon returned in November 2026 for publication dates from 30 December 2024 to 31 December 2025. A vintage that the source had withdrawn or overwritten by then would be missing or changed, with no sign of it here.
 
 `boundary_limits` is different. NESO publishes only a rolling six-month window, so this table is a single snapshot retrieved on 18 November 2026: data dates run from 26 December 2025 to 23 May 2027. It is not 2025 history.
 
@@ -51,7 +53,7 @@ Full coverage, gaps and validation results: [docs/dataset_health.md](docs/datase
 
 NESO revises its demand and wind forecasts many times a day. Joining each settlement period to the *latest* forecast is the usual shortcut, but it leaks information. For a decision taken at 09:00 UTC the day before, that join uses a forecast published after the decision for every settlement period of 2025, for both demand and wind. For wind, the latest vintage was typically published 15.5 hours after its target hour had begun. A model trained on that join sees the future.
 
-This dataset keeps every vintage with its publish time. `asof_features` picks, for each period, the latest vintage whose source publication time is at or before your decision time, and nothing later.
+This dataset keeps the successive vintages, each with its publish time. `asof_features` picks, for each period, the latest vintage whose source publication time is at or before your decision time, and nothing later.
 
 ## Getting the data
 
@@ -88,7 +90,7 @@ january = read("system_prices", folder, start="2025-01-01", end="2025-01-31")
 
 If you have already unpacked the archive, use `folder = "gb-grid-risk-data-2025-v0.2.0"` instead of `fetch`.
 
-## Forecasts as they were known
+## Forecasts published by a decision time
 
 ```python
 import pandas as pd
@@ -149,6 +151,8 @@ export GBGRID_DATA_ROOT=/path/to/storage
 gbgrid fetch all --start 2025-01-01 --end 2025-12-31
 gbgrid build --start 2025-01-01 --end 2025-12-31 --full-range boundary_limits
 ```
+
+Run the tests from a clone: the source distribution on the release page installs the package, but leaves out the test fixtures and documentation that the tests need.
 
 The 2025 release was built on Imperial College London's CX3 cluster ([docs/hpc_setup.md](docs/hpc_setup.md)). How sources are archived and versioned: [docs/provenance.md](docs/provenance.md).
 

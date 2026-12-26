@@ -52,7 +52,7 @@ Each row carries three provenance columns:
 | `available_at_utc` | earliest time the row may be treated as known (null if it cannot be established) |
 | `available_at_basis` | where that time comes from: the source's publish timestamp, a conservative bound from a publication date, or unknown |
 
-Forecast tables keep every vintage, each with `published_at_utc`. Settlement prices and constraint costs are the versions the sources returned at retrieval, and when they first became available is unknown. Use them as outcomes or targets, not as information available at a decision time. System prices settle imbalances after delivery; nobody could trade at them in advance.
+Forecast tables keep the successive vintages that Elexon returned, each with `published_at_utc`. Settlement prices and constraint costs are the versions the sources returned at retrieval, and when they first became available is unknown. Use them as outcomes or targets, not as information available at a decision time. System prices settle imbalances after delivery; nobody could trade at them in advance.
 
 ## Forecast features at a decision time
 
