@@ -47,7 +47,7 @@ Both source licences permit copying, publishing, distributing and adapting the d
 | Zenodo | the data archive (`gb-grid-risk-data-<coverage>-v<version>.tar.gz`) and, as a separate file, the raw archive (`...-raw.tar.gz`) | "Other (Attribution)" (`other-at`), with both licences and attribution statements in the description and notes | Gives the DOI and long-term archival copy. Draft: `zenodo.json` in the release's `-publication` folder. |
 | Kaggle | the contents of the data archive | "other" (licence stated in the description) | Draft: `kaggle_dataset-metadata.json` in the release's `-publication` folder, created with `isPrivate: true`. |
 
-Raw API responses (the separate `...-raw.tar.gz`, produced by `gbgrid release --include-raw`) fall under the same terms as the derived tables. Publishing them lets users rebuild the data exactly from source bytes.
+Raw API responses (the separate `...-raw.tar.gz`, produced by `gbgrid release --include-raw`) fall under the same terms as the derived tables. Publishing them would let users rebuild the data exactly from source bytes. As of 0.2.1 the raw archive is not public, and nothing has been deposited on Zenodo or Kaggle; the table above describes the plan for each platform.
 
 ## Release rules
 

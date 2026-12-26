@@ -8,7 +8,7 @@ All timestamps are timezone-aware UTC (`timestamp[us, tz=UTC]`). Settlement date
 
 | Table | Measure | Kind of quantity | Information class | Grain |
 |---|---|---|---|---|
-| `system_prices` | System Sell/Buy Price, NIV, accepted volumes | **Settlement** outcome (ex post, revised across settlement runs) | `ex_post_revisable` | settlement period |
+| `system_prices` | System Sell/Buy Price, NIV, accepted volumes | **Settlement** outcome (ex post, may be revised; settlement run not identified) | `ex_post_revisable` | settlement period |
 | `wind_outturn` | Metered wind generation (FUELHH) | **Physical observation** | `ex_post_observation` | settlement period |
 | `demand_outturn` | Initial national / transmission demand (INDO, ITSDO) | **Physical observation** (initial estimate) | `ex_post_observation` | settlement period |
 | `wind_forecast` | NESO wind generation forecast (WINDFOR) | **Forecast** with BMRS publish time | `forecast_published` | publish time x target hour |
@@ -61,7 +61,7 @@ Generated from `src/gbgrid/schemas.py` (`gbgrid schema`); a test keeps this sect
 
 ### `system_prices`
 
-GB imbalance (system) prices and balancing volumes; latest settlement run at retrieval.  
+GB imbalance (system) prices and balancing volumes; as returned by Elexon at retrieval (settlement run not identified).  
 **Source:** `elexon:DISEBSP`; **Grain:** settlement_date x settlement_period; **Primary key:** `settlement_date, settlement_period`
 
 | Column | Type | Unit | Description |
@@ -69,16 +69,16 @@ GB imbalance (system) prices and balancing volumes; latest settlement run at ret
 | `settlement_date` | date32[day] (required) |  | GB settlement date (Europe/London calendar day). |
 | `settlement_period` | int16 (required) |  | Settlement period 1..46/48/50 within the settlement date. |
 | `start_time_utc` | timestamp[us, tz=UTC] (required) | UTC | Start of the 30-minute settlement period, UTC. |
-| `system_sell_price_gbp_mwh` | double | GBP/MWh | System Sell Price. Equal to SBP under the single imbalance price; may be negative. |
-| `system_buy_price_gbp_mwh` | double | GBP/MWh | System Buy Price; may be negative. |
+| `system_sell_price_gbp_mwh` | double | GBP/MWh | System Sell Price: the imbalance price for the period, calculated after delivery. Since November 2015 it normally equals the System Buy Price. May be negative. |
+| `system_buy_price_gbp_mwh` | double | GBP/MWh | System Buy Price: normally equal to the System Sell Price. May be negative. |
 | `net_imbalance_volume_mwh` | double | MWh | Net Imbalance Volume (positive = system short). |
 | `price_derivation_code` | string |  | Elexon price derivation code. |
 | `reserve_scarcity_price_gbp_mwh` | double | GBP/MWh | Reserve Scarcity Price. |
 | `replacement_price_gbp_mwh` | double | GBP/MWh | Replacement price (used when no actions remain after flagging/tagging). |
 | `replacement_price_reference_volume_mwh` | double | MWh | Replacement price reference volume. |
 | `bsad_defaulted` | bool |  | Whether Balancing Services Adjustment Data were defaulted. |
-| `sell_price_adjustment_gbp_mwh` | double | GBP/MWh | Sell price price adjustment. |
-| `buy_price_adjustment_gbp_mwh` | double | GBP/MWh | Buy price price adjustment. |
+| `sell_price_adjustment_gbp_mwh` | double | GBP/MWh | Sell price adjustment. |
+| `buy_price_adjustment_gbp_mwh` | double | GBP/MWh | Buy price adjustment. |
 | `accepted_offer_volume_mwh` | double | MWh | Total accepted offer volume. |
 | `accepted_bid_volume_mwh` | double | MWh | Total accepted bid volume. |
 | `adjustment_sell_volume_mwh` | double | MWh | Total adjustment sell volume. |

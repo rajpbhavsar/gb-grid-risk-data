@@ -19,7 +19,8 @@ from .schemas import TABLES
 FORECASTS = ("wind_forecast", "demand_forecast")
 
 LIMITATIONS = [
-    "`system_prices` and `constraint_costs` are latest revisions at retrieval. When each value was first "
+    "`system_prices` and `constraint_costs` are the versions the sources returned at retrieval; the settlement run "
+    "behind each price is not identified. When each value was first "
     "published is unknown, so they are outcomes or descriptors, not decision-time features.",
     "System imbalance prices are settlement prices, not prices anyone could trade at in advance.",
     "`wind_forecast` (WINDFOR) and `wind_outturn` (FUELHH) are not treated as comparable. Their gap is strongly "

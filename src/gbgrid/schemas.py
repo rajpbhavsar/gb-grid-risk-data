@@ -13,7 +13,7 @@ TS = pa.timestamp("us", tz="UTC")
 #: Information classes (see docs/methodology.md, "Information classes").
 EX_POST_OBSERVATION = "ex_post_observation"     # measured fact, source publish time known
 FORECAST_PUBLISHED = "forecast_published"       # forecast with source-stated publication time
-EX_POST_REVISABLE = "ex_post_revisable"         # latest revision at retrieval; vintages not published
+EX_POST_REVISABLE = "ex_post_revisable"         # version returned at retrieval; earlier versions not published
 UNKNOWN_ASOF = "unknown_asof"                   # historical availability cannot be established
 EX_ANTE_PUBLISHED = "ex_ante_published"         # non-forecast value (e.g. source label "actual") published
                                                 # before the period it describes; may be superseded later
@@ -88,18 +88,18 @@ SYSTEM_PRICES = TableSpec(
     grain="settlement_date x settlement_period",
     primary_key=("settlement_date", "settlement_period"),
     event_date_column="settlement_date", half_hourly=True, complete_calendar=True,
-    description="GB imbalance (system) prices and balancing volumes; latest settlement run at retrieval.",
+    description="GB imbalance (system) prices and balancing volumes; as returned by Elexon at retrieval (settlement run not identified).",
     columns=_SP + (
-        _f("system_sell_price_gbp_mwh", "GBP/MWh", "System Sell Price. Equal to SBP under the single imbalance price; may be negative."),
-        _f("system_buy_price_gbp_mwh", "GBP/MWh", "System Buy Price; may be negative."),
+        _f("system_sell_price_gbp_mwh", "GBP/MWh", "System Sell Price: the imbalance price for the period, calculated after delivery. Since November 2015 it normally equals the System Buy Price. May be negative."),
+        _f("system_buy_price_gbp_mwh", "GBP/MWh", "System Buy Price: normally equal to the System Sell Price. May be negative."),
         _f("net_imbalance_volume_mwh", "MWh", "Net Imbalance Volume (positive = system short)."),
         Column("price_derivation_code", pa.string(), True, "", "Elexon price derivation code."),
         _f("reserve_scarcity_price_gbp_mwh", "GBP/MWh", "Reserve Scarcity Price."),
         _f("replacement_price_gbp_mwh", "GBP/MWh", "Replacement price (used when no actions remain after flagging/tagging)."),
         _f("replacement_price_reference_volume_mwh", "MWh", "Replacement price reference volume."),
         Column("bsad_defaulted", pa.bool_(), True, "", "Whether Balancing Services Adjustment Data were defaulted."),
-        _f("sell_price_adjustment_gbp_mwh", "GBP/MWh", "Sell price price adjustment."),
-        _f("buy_price_adjustment_gbp_mwh", "GBP/MWh", "Buy price price adjustment."),
+        _f("sell_price_adjustment_gbp_mwh", "GBP/MWh", "Sell price adjustment."),
+        _f("buy_price_adjustment_gbp_mwh", "GBP/MWh", "Buy price adjustment."),
         _f("accepted_offer_volume_mwh", "MWh", "Total accepted offer volume."),
         _f("accepted_bid_volume_mwh", "MWh", "Total accepted bid volume."),
         _f("adjustment_sell_volume_mwh", "MWh", "Total adjustment sell volume."),

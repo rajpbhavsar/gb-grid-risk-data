@@ -11,7 +11,7 @@ gb-grid-risk-data-2025-v0.2.0/
   docs/data_dictionary.md  docs/data_quality.md  docs/licensing.md
 ```
 
-Check the download first: `sha256sum -c SHA256SUMS`. On Windows, `CertUtil -hashfile <file> SHA256` gives the same digest.
+Compare the archive's SHA-256 with the one in the README (`sha256sum <file>`, or `Get-FileHash <file>` in PowerShell). After unpacking, `sha256sum -c SHA256SUMS` inside the folder checks each file.
 
 ## Plain pandas
 
@@ -52,7 +52,7 @@ Each row carries three provenance columns:
 | `available_at_utc` | earliest time the row may be treated as known (null if it cannot be established) |
 | `available_at_basis` | where that time comes from: the source's publish timestamp, a conservative bound from a publication date, or unknown |
 
-Forecast tables keep every vintage, each with `published_at_utc`. Settlement prices and constraint costs are latest revisions at retrieval and have unknown availability. Use them as outcomes or targets, not as information available at a decision time.
+Forecast tables keep every vintage, each with `published_at_utc`. Settlement prices and constraint costs are the versions the sources returned at retrieval, and when they first became available is unknown. Use them as outcomes or targets, not as information available at a decision time. System prices settle imbalances after delivery; nobody could trade at them in advance.
 
 ## Forecast features at a decision time
 
@@ -67,6 +67,13 @@ targets["decision_time_utc"] = day - pd.Timedelta(hours=15)    # 09:00 UTC on th
 features, report = asof_features(targets, data_dir=folder)
 ```
 
+For 09:00 London time instead of UTC, which matters in summer:
+
+```python
+local = pd.to_datetime(targets["settlement_date"]) - pd.Timedelta(days=1) + pd.Timedelta(hours=9)
+targets["decision_time_utc"] = local.dt.tz_localize("Europe/London").dt.tz_convert("UTC")
+```
+
 For each target period, `asof_features`:
 
 - requires `decision_time_utc < start_time_utc` by default (`mode="predictive"`), and raises `ValueError` otherwise. Use `mode="retrospective"` only to study what had been published by a time at or after the period start; that is not prediction;
@@ -75,6 +82,7 @@ For each target period, `asof_features`:
 - takes the latest vintage with `available_at_utc <= decision_time_utc`, and leaves the value missing when none exists;
 - skips vintages issued at or after the start of the target period, because they are not forecasts of it;
 - uses only rows with `information_class == "forecast_published"` and an availability time from the source;
+- accepts targets in any time zone and any batching: settlement dates are London dates, so in summer the periods starting at 23:00 and 23:30 UTC belong to the next one, and their vintages are read too (fixed in 0.2.1);
 - maps half-hour targets to WINDFOR's hourly targets, and to NDF's settlement periods;
 - refuses ex-post tables (prices, outturns, costs, boundary limits) with `LeakageError`.
 
@@ -101,7 +109,7 @@ There are two different properties.
 Further limits:
 
 - The source publish times are taken as published. A vintage that Elexon or NESO later deleted or replaced cannot be recovered from a retrieval made in 2026.
-- System prices and constraint costs are latest revisions. Their earlier values, and the times those values were first published, are not in this release.
+- System prices and constraint costs are single versions, as returned in November 2026. Most prices were created about a day after delivery and may differ from final settlement values. Other versions, and first-publication times, are not in this release (see issue 5 in [data_quality.md](data_quality.md)).
 - The wind forecast and metered wind have not been reconciled as like-for-like, so `wind_forecast` minus `wind_outturn` cannot be read as forecast error. It may contain forecast error alongside definitional differences. See [data_quality.md](data_quality.md).
 
 ## Command line

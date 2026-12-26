@@ -103,9 +103,9 @@ history is unavailable from the source.
 {snap}
 """
     raw = raw_info or {}
-    raw_line = (f"The exact source responses used by this build are published separately as "
+    raw_line = (f"The exact source responses used by this build are archived separately as "
                 f"`{raw['file']}` (SHA-256 `{raw['sha256']}`, {raw['snapshots']:,} snapshots), under the same "
-                f"source licences." if raw else "Raw source snapshots are not included in this release.")
+                f"source licences. The release page says whether that file is public." if raw else "Raw source snapshots are not included in this release.")
     return f"""# {TITLE}, release {version}
 
 Half-hourly GB imbalance prices, wind and demand outturns, every published wind and demand forecast
@@ -138,7 +138,8 @@ Coverage, gaps and validation results: `DATASET_HEALTH.md`.
 Every row has `information_class`, `available_at_utc` and `available_at_basis`. Forecast tables keep every
 vintage with its source publish time, so a model can be given only what had been published before a decision
 time. Values are as retrieved; a source may have revised a vintage after publishing it.
-Settlement prices and constraint costs are latest revisions at retrieval and have no first-publication time;
+Settlement prices and constraint costs are the versions the sources returned at retrieval. The settlement run
+behind each price is not identified, and neither table has a first-publication time;
 treat them as outcomes. Wind forecasts (WINDFOR) and metered wind (FUELHH) are not treated as comparable, so
 their difference cannot be read as forecast error. Details and source anomalies: `docs/data_quality.md`.
 

@@ -101,7 +101,7 @@ Negative and extreme prices are reported, never rejected or capped. Missing data
    - Actual values were revised for only 4 of 528 boundary-weeks across publications.
    - Publications are weekly, with 3 weeks missing between 2026-06-24 and 2026-11-18.
 4. **NESO "Historic Day Ahead Wind Forecast"** (`7524ec65-…`) is not used. Its `Forecast_Timestamp` has no timezone and on 2026-10-25 reads 08:45 *on the target day*, so its meaning as an issue time cannot be verified.
-5. **Elexon system prices carry no settlement-run identifier.** `createdDateTime` was about 24 h after delivery in the pilot, so it is not the first-publication time. Values are the latest run at retrieval.
+5. **Elexon system prices carry no settlement-run identifier.** Values are the version Elexon's API returned in November 2026. For 94% of 2025 periods, `source_created_at_utc` is 24 to 26 hours after the period starts, and no value was created after 2 January 2026. Another 1,056 periods, mostly in August, October and November, were created in later batches. This suggests that most values come from a calculation about a day after delivery, not from the later reconciliation runs, but we have not found Elexon documentation that confirms it. Check against a run-identified source before relying on final settlement values.
 6. **Elexon NDF responses contain exact duplicate records:** 155 in the pilot week, 471 in 2025. They also contain vintages restating periods that have already elapsed.
 7. **FUELHH wind collapses coinciding with late publication:**
 

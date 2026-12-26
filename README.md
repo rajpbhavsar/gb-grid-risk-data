@@ -1,14 +1,18 @@
 # GB Grid Risk Data
 
+[![tests](https://github.com/rajpbhavsar/gb-grid-risk-data/actions/workflows/ci.yml/badge.svg)](https://github.com/rajpbhavsar/gb-grid-risk-data/actions/workflows/ci.yml)
+
 Versioned tables of Great Britain's electricity balancing data for 2025:
 - half-hourly imbalance prices;
 - wind and demand outturns;
 - every published wind and demand forecast vintage;
 - NESO constraint costs.
 
-Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can use them only as they were published before a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
+Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can select only those published by a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
 
-> **Status:** version 0.2.0. Download links and the DOI are added here when the release is published.
+**[Download the 2025 data](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz)** (4.5 MB, Parquet) or see [Getting the data](#getting-the-data).
+
+The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixes a bug that left some summer demand-forecast features empty; the data tables were not affected ([changelog](CHANGELOG.md)).
 
 ![Imbalance price by decile of the day-ahead wind forecast, 2025](docs/figures/2025/B1_price_by_wind_forecast_decile.png)
 
@@ -18,11 +22,18 @@ Every row also says what is known about when it became available. Forecasts carr
 - *Across the deciles, the share of negative-price periods rises from 0.1% to 17.2%.*
 - *This shows an association, not a causal effect. Sources: Elexon WINDFOR vintages and DISEBSP system prices.*
 
+## What you can study with it
+
+- When imbalance prices spike or turn negative, and what had been forecast beforehand. One year holds few extremes: all ten periods above £1,000/MWh fall on 8 January.
+- How demand forecast errors change with lead time. Compare the same periods at each lead time: beyond about 24 hours, not every period has a forecast.
+- How balancing conditions vary with forecast wind and demand.
+- How NESO's daily constraint costs and volumes move with wind and price.
+
 ## What is in the data
 
-| Table | What it holds | Grain | Rows (2025) |
+| Table | What it holds | Grain | Rows |
 |---|---|---|---|
-| `system_prices` | System sell and buy price, net imbalance volume, accepted volumes | settlement period | 17,520 |
+| `system_prices` | Imbalance price (`system_sell_price_gbp_mwh`, equal to the buy price throughout 2025), net imbalance volume, accepted volumes | settlement period | 17,520 |
 | `wind_outturn` | Transmission-metered wind generation (FUELHH) | settlement period | 17,520 |
 | `demand_outturn` | Initial national and transmission demand (INDO, ITSDO) | settlement period | 17,520 |
 | `wind_forecast` | Every published WINDFOR vintage, with its publish time | publish time x target hour | 212,990 |
@@ -44,29 +55,38 @@ This dataset keeps every vintage with its publish time. `asof_features` picks, f
 
 ## Getting the data
 
-Each release publishes three separately versioned files, each with a SHA-256 checksum:
+| File | What it is |
+|---|---|
+| [gb-grid-risk-data-2025-v0.2.0.tar.gz](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz) | Processed data, 4.5 MB: Parquet tables, data dictionary, health report, attribution |
+| [gb_grid_risk_data-0.2.1-py3-none-any.whl](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl) | Python package: reading, point-in-time joins, the full pipeline ([checksums](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/ASSETS.sha256)) |
 
-- **Data archive**, e.g. `gb-grid-risk-data-2025-v0.2.0.tar.gz`: Parquet tables, a short README, the data dictionary, a health report, attribution, `CITATION.cff` and `SHA256SUMS`.
-- **Raw archive** (`...-raw.tar.gz`): the exact API responses the tables were built from.
-- **Python package** `gb-grid-risk-data`: reading, point-in-time joins and the full pipeline.
+SHA-256 of the data archive: `cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743`
 
-The first public release is pending approval. Download links and the DOI will be added here when it is published.
+The raw Elexon and NESO API responses behind the tables are preserved but not publicly available at present. The pipeline can retrieve them again from the sources, although revised values may differ.
 
-The tables are plain Parquet, so pandas alone is enough:
+The tables are plain Parquet, so pandas with pyarrow is enough. Download and unpack the data archive, then:
 
 ```python
 import pandas as pd
 prices = pd.read_parquet("gb-grid-risk-data-2025-v0.2.0/system_prices")
 ```
 
-With the package, you can filter by date and fetch a release with checksum verification:
+The package adds date filters, point-in-time joins and a download that checks the SHA-256 before unpacking. It needs Python 3.10 or later:
+
+```bash
+pip install https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl
+```
 
 ```python
 from gbgrid.data import fetch, read
 
-folder = fetch(url, sha256)        # URL and SHA-256 from the release page; verified before extraction
+folder = fetch(
+    "https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz",
+    "cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743")
 january = read("system_prices", folder, start="2025-01-01", end="2025-01-31")
 ```
+
+If you have already unpacked the archive, use `folder = "gb-grid-risk-data-2025-v0.2.0"` instead of `fetch`.
 
 ## Forecasts as they were known
 
@@ -89,10 +109,17 @@ For every feature you get:
 - the basis of the availability time;
 - the lead time.
 
+For a decision at 09:00 London time instead, which is 08:00 UTC in summer:
+
+```python
+local = day.dt.tz_localize(None) - pd.Timedelta(days=1) + pd.Timedelta(hours=9)
+targets["decision_time_utc"] = local.dt.tz_localize("Europe/London").dt.tz_convert("UTC")
+```
+
 `report` gives coverage and exclusions. How the selection works:
 - Tables that hold outcomes, such as prices, outturns and costs, are refused as features.
 - Each decision time must fall before its period starts. `mode="retrospective"` relaxes that check, for studying what had been published by a later time.
-- The guarantee is that every selected forecast was published, according to the source, before the decision time.
+- The guarantee is that every selected forecast was published, according to the source, at or before the decision time.
 - The values are as retrieved in November 2026. A source may have revised a vintage after publishing it, and that cannot be detected from these data.
 
 ## Examples
@@ -102,11 +129,11 @@ For every feature you get:
 - [docs/case_study_2025-01-08.md](docs/case_study_2025-01-08.md): the £2,900/MWh prices of 8 January 2025, and what had been forecast beforehand.
 - [docs/research_examples.md](docs/research_examples.md): price tails, the wind and demand comparisons, and constraint costs, with methods and limitations.
 
-Install with `pip install -e ".[examples]"` from a clone of this repository. The notebooks need only a data folder.
+Install with `pip install -e ".[examples]"` from a clone of this repository. The notebooks also need a data folder: `python notebooks/run_notebooks.py --data <folder>` runs both without Jupyter.
 
 ## Things to know before using it
 
-- System prices are settlement prices calculated after delivery. They are outcomes, not prices anyone could trade at, and their first-publication times are unknown.
+- System prices are settlement prices calculated after delivery. They are outcomes, not prices anyone could trade at, and their first-publication times are unknown. The settlement run behind each price is not identified; most were created about a day after delivery, so they may differ from final settlement values.
 - WINDFOR (wind forecast) and FUELHH (metered wind) are not treated as comparable. Their gap is strongly associated with NESO constraint volumes, and the two series' generating units and measurement bases have not been reconciled. The gap may include forecast error, but it cannot be read as forecast error.
 - Source anomalies are kept as published and listed, never interpolated.
 
@@ -114,7 +141,7 @@ Details: [docs/data_quality.md](docs/data_quality.md).
 
 ## Rebuilding it
 
-The pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report:
+From a clone of this repository, the pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report (commands for Linux, macOS or Git Bash):
 
 ```bash
 pip install -e ".[dev,examples]" && python -m pytest -q
@@ -131,7 +158,9 @@ The 2025 release was built on Imperial College London's CX3 cluster ([docs/hpc_s
 
 ## Citation, licence and author
 
-Please cite the version you used ([CITATION.cff](CITATION.cff)).
+Please cite the version you used. [CITATION.cff](CITATION.cff) describes the software and lists the 2025 dataset as a separate reference. For the data:
+
+> Bhavsar, R. (2026). GB Grid Risk Data: calendar 2025 (version 0.2.0) [Data set]. https://github.com/rajpbhavsar/gb-grid-risk-data/releases/tag/v0.2.0
 
 Code is MIT-licensed. The data keeps its source licences, and any use must carry both attributions:
 

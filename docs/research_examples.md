@@ -16,7 +16,7 @@ Three descriptive demonstrations computed from the validated calendar-2025 build
 
 ![Imbalance price distribution by month](figures/2025/A1_monthly_price_distribution.png)
 
-- **Source:** Elexon DISEBSP system prices (`system_prices`), latest settlement run at retrieval.
+- **Source:** Elexon DISEBSP system prices (`system_prices`), as returned in November 2026; settlement run not identified.
 - **Period:** 2025 settlement dates, 17,520 settlement periods.
 - **Units:** £/MWh; % of settlement periods.
 - **Method:** quantiles per settlement month; shares of periods below £0 and above £200 (thresholds fixed in advance).
@@ -146,4 +146,4 @@ qsub -v LABEL=<promoted build label> hpc/jobs/40_analysis.pbs     # on CX3
 python examples/research_report.py --processed <build> --out <outdir>
 ```
 
-Contains BMRS data © Elexon Limited copyright and database right 2025. Supported by National Energy SO Open Data.
+Contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data.
