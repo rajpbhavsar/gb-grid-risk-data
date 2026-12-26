@@ -108,8 +108,8 @@ history is unavailable from the source.
                 f"source licences. The release page says whether that file is public." if raw else "Raw source snapshots are not included in this release.")
     return f"""# {TITLE}, release {version}
 
-Half-hourly GB imbalance prices, wind and demand outturns, every published wind and demand forecast
-vintage, and NESO constraint costs and boundary limits. Each table keeps its native time grain and
+Half-hourly GB imbalance prices, wind and demand outturns, wind and demand forecast vintages with
+their publish times, and NESO constraint costs and boundary limits. Each table keeps its native time grain and
 records what is known about when each value became available.
 
 Author and maintainer: {AUTHOR_NAME} ({AFFILIATION}).
@@ -119,7 +119,7 @@ Author and maintainer: {AUTHOR_NAME} ({AFFILIATION}).
 ```python
 import pandas as pd
 prices = pd.read_parquet("system_prices")          # one row per settlement period, UTC timestamps
-ndf = pd.read_parquet("demand_forecast")           # every vintage, with published_at_utc and available_at_utc
+ndf = pd.read_parquet("demand_forecast")           # all retrieved vintages, with published_at_utc and available_at_utc
 ```
 
 The `gb-grid-risk-data` Python package adds date filters and point-in-time joins

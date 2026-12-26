@@ -16,6 +16,7 @@ pip install -e ".[dev,examples]"
 python -m pytest -q
 ```
 
+- Run the tests from a clone; the source distribution does not include the fixtures.
 - Tests run offline. A new behaviour needs a test, using a trimmed real API excerpt in `tests/fixtures/` where possible.
 - Keep tables at their native grain. Do not add joins across grains.
 - Every row must keep `information_class`, `available_at_utc` and `available_at_basis`. Do not describe data as leakage-free unless its availability time comes from the source.

@@ -9,7 +9,7 @@ Package fix. The data is unchanged: use the 0.2.0 data archive.
   - Affected: `demand_forecast_*` features of up to two half-hours at the end of a batch, when targets are read from a data folder. For 2025 this can happen on the 210 UTC days from 30 March to 25 October.
   - Not affected: batches made of whole settlement days, a full calendar year, wind features, `forecast_asof`, and forecasts passed in `frames`.
   - The features were missing, not wrong. No later vintage was used, and `report` showed the reduced coverage.
-- `asof_features` could select vintages published after the decision time if the caller's decision column was named `_key`, an internal name. Column names no longer affect the selection. The default names were never affected.
+- `asof_features` could select vintages published after the decision time if the caller's decision column was named `_key`, an internal name. Unlike the bug above, this leaked future information, and `report` still said the leakage check had passed. Column names no longer affect the selection. The default names were never affected.
 - Targets, decision times and `frames` in any time zone are now accepted. London-time targets previously raised an error when read against a data folder.
 - Empty targets return empty features instead of an error.
 
@@ -19,11 +19,12 @@ Package fix. The data is unchanged: use the 0.2.0 data archive.
 ### Changed
 - README: download links, checksums and installation. It no longer says the release is pending.
 - The dataset card written by `gbgrid release` no longer says the raw source responses are published.
+- Continuous integration also runs on Windows and macOS.
 
 ### Corrections to 0.2.0
 - System prices were described as the "latest settlement run" or "latest revision". The source does not identify the run, and creation times suggest that most values come from a calculation about a day after delivery. The values are unchanged; the documentation now says this.
 - The `README.md` inside the 0.2.0 data archive says that the raw source responses "are published separately". They are not public. The archive itself is left unchanged so that its checksum stays valid.
-- Continuous integration also runs on Windows and macOS.
+- The forecast tables were said to hold "every" published vintage. They hold every vintage that Elexon returned in November 2026 for publication dates from 30 December 2024 to 31 December 2025.
 
 ## 0.2.0
 
@@ -34,8 +35,8 @@ First data release: calendar 2025.
   - `system_prices` (Elexon DISEBSP);
   - `wind_outturn` (FUELHH);
   - `demand_outturn` (INDO, ITSDO);
-  - `wind_forecast`, with every WINDFOR vintage and its publish time;
-  - `demand_forecast`, with every NDF vintage;
+  - `wind_forecast`, with WINDFOR vintages and their publish times;
+  - `demand_forecast`, with NDF vintages and their publish times;
   - `constraint_costs` (NESO).
 - One rolling snapshot: `boundary_limits` (NESO OTF), retrieved 18 November 2026. Its data dates run from 26 December 2025 to 23 May 2027. It is not 2025 history.
 - Validation has no failures and two source-related warnings: NESO has no constraint-cost row for 8 April 2025, and 471 exact duplicate NDF records were removed.
@@ -48,7 +49,7 @@ First data release: calendar 2025.
 
 ### Point-in-time model
 - Every row carries `information_class`, `available_at_utc` and `available_at_basis`.
-- Forecasts keep every vintage. NESO boundary `actual` values published before their week are `ex_ante_published`, not forecasts.
+- Forecast tables keep successive vintages, not only the latest. NESO boundary `actual` values published before their week are `ex_ante_published`, not forecasts.
 - `gbgrid.asof.asof_features`:
   - selects, for each target period, the latest forecast vintage whose source publication time is at or before the decision time;
   - requires the decision to precede the period start by default (`mode="retrospective"` is explicit);

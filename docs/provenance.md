@@ -14,7 +14,7 @@ $GBGRID_RAW_DIR/<source>/<dataset>/_fetch_reports/<id>.json   what was planned /
 | Dataset | Partition | Request unit |
 |---|---|---|
 | `system_prices`, `wind_outturn`, `demand_outturn` | `settlement_date=YYYY-MM-DD` | one settlement date |
-| `wind_forecast`, `demand_forecast` | `publish_date=YYYY-MM-DD` | all vintages published in that UTC day |
+| `wind_forecast`, `demand_forecast` | `publish_date=YYYY-MM-DD` | all vintages the source returns for that UTC day |
 | `constraint_costs` | `financial_year=YYYY-YYYY` | one NESO financial-year resource |
 | `boundary_limits` | `scope=full_resource` | the whole rolling resource |
 
@@ -42,7 +42,7 @@ Every row carries `source_dataset`, `source_snapshot` (path relative to the raw 
 | Elexon system prices | Recalculated through settlement runs, up to the final dispute run more than a year later; the endpoint returns one version without naming the run | `ex_post_revisable`; periodic `--refresh` vintages |
 | NESO constraint breakdown | Refreshed when action tags change post event | `ex_post_revisable`; weekly `--refresh` recommended for the open financial year |
 | NESO boundary limits | Rolling republication; historical corrections possible | `--refresh` snapshots; `publication_date` kept per row |
-| Elexon WINDFOR / NDF | Each vintage has its own publish time | all vintages kept |
+| Elexon WINDFOR / NDF | Each vintage has its own publish time | all returned vintages kept; one retrieval cannot show later changes to a vintage |
 | Elexon FUELHH / INDO | Single published value per period in the responses seen | `ex_post_observation` |
 
 To detect revisions, build twice with different `--asof` values and compare.
