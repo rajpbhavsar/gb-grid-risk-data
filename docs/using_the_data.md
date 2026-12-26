@@ -11,7 +11,7 @@ gb-grid-risk-data-2025-v0.2.0/
   docs/data_dictionary.md  docs/data_quality.md  docs/licensing.md
 ```
 
-Check the download first: `sha256sum -c SHA256SUMS`. On Windows, `CertUtil -hashfile <file> SHA256` gives the same digest.
+Compare the archive's SHA-256 with the one in the README (`sha256sum <file>`, or `Get-FileHash <file>` in PowerShell). After unpacking, `sha256sum -c SHA256SUMS` inside the folder checks each file.
 
 ## Plain pandas
 
@@ -65,6 +65,13 @@ day = pd.to_datetime(targets["settlement_date"]).dt.tz_localize("UTC")
 targets["decision_time_utc"] = day - pd.Timedelta(hours=15)    # 09:00 UTC on the previous day
 
 features, report = asof_features(targets, data_dir=folder)
+```
+
+For 09:00 London time instead of UTC, which matters in summer:
+
+```python
+local = pd.to_datetime(targets["settlement_date"]) - pd.Timedelta(days=1) + pd.Timedelta(hours=9)
+targets["decision_time_utc"] = local.dt.tz_localize("Europe/London").dt.tz_convert("UTC")
 ```
 
 For each target period, `asof_features`:

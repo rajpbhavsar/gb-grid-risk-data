@@ -269,3 +269,31 @@ def test_london_time_targets_read_the_right_wind_hours(tmp_path):
     targets = pd.DataFrame({"start_time_utc": local, "decision_time_utc": local - pd.Timedelta(hours=15)})
     out, _ = asof_features(targets, sources=["wind_forecast"], data_dir=tmp_path)
     assert out["wind_forecast_value"].tolist() == [3.0 + i // 2 for i in range(50)]
+
+
+def test_frames_in_london_time_match_utc_frames():
+    from gbgrid.asof import asof_features
+    targets = _targets([("2026-10-25 12:00", "2026-10-25 11:00"), ("2026-10-25 12:30", "2026-10-25 10:00")])
+    expected, _ = asof_features(targets, sources=["wind_forecast"], frames=_frames())
+    london = {n: f.assign(**{c: f[c].dt.tz_convert("Europe/London") for c in f if c.endswith("_utc")})
+              for n, f in _frames().items()}
+    for t in (targets, targets.apply(lambda c: c.dt.tz_convert("Europe/London"))):
+        out, _ = asof_features(t, sources=["wind_forecast"], frames=london)
+        assert out["wind_forecast_value"].tolist() == expected["wind_forecast_value"].tolist() == [200.0, 100.0]
+
+
+@pytest.mark.parametrize("name", ["_key", "_row", "_target", "_decision", "published_at_utc", "available_at_utc",
+                                  "forecast_available_at_utc", "generation_mw", "available_at_basis"])
+@pytest.mark.parametrize("role", ["target_col", "decision_col"])
+def test_caller_column_names_never_change_the_selection(name, role):
+    """A decision column called ``_key`` was once overwritten by the target start, which leaked."""
+    from gbgrid.asof import asof_features
+    default = {"target_col": "start_time_utc", "decision_col": "decision_time_utc"}[role]
+    targets = _targets([("2026-10-25 12:00", "2026-10-25 10:00")]).rename(columns={default: name})
+    out, _ = asof_features(targets, sources=["wind_forecast"], frames=_frames(), **{role: name})
+    assert out["wind_forecast_value"].tolist() == [100.0]  # the 10:30 vintage came after the decision
+
+
+def test_empty_targets_give_empty_features(ndf_folder):
+    out, report = _demand(ndf_folder, pd.DatetimeIndex([], tz="UTC"))
+    assert out.empty and "demand_forecast_value" in out and report["targets"] == 0

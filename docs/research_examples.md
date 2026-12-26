@@ -146,4 +146,4 @@ qsub -v LABEL=<promoted build label> hpc/jobs/40_analysis.pbs     # on CX3
 python examples/research_report.py --processed <build> --out <outdir>
 ```
 
-Contains BMRS data © Elexon Limited copyright and database right 2025. Supported by National Energy SO Open Data.
+Contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data.

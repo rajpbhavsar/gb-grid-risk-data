@@ -35,6 +35,7 @@ def main() -> None:
     if not Path(named).exists():
         Path(named).symlink_to(folder, target_is_directory=True)
     released = re.compile(r'https://github\.com/\S+?/' + re.escape(Path(a.archive).name))
+    assert any(released.search(b) for b in blocks), f"the README does not link {Path(a.archive).name}"
     blocks = [released.sub(url, b) for b in blocks]
     os.environ["GBGRID_CACHE"] = str(work / "cache")
     ns: dict = {"__name__": "__main__"}

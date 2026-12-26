@@ -85,7 +85,7 @@ bash hpc/laptop/cx3.sh push             # = git push cx3 (uses the configured re
 **Plan (nothing is moved or deleted until destination, retention and transfer method are confirmed):**
 1. Ask RCS (rcs-manager@imperial.ac.uk) what happens to HPC home directories on RDS after July 2027, and whether HPC jobs will keep a persistent writable area. *(Maintainer action.)*
 2. Protect the raw archive first. It is the only record of historical **vintages**, because the sources serve latest values only. Processed builds can be rebuilt from it with `gbgrid build --asof`.
-3. Approved public releases (Zenodo DOI) are the long-term archival copy of each released build and its raw-snapshot checksums. They do not replace the raw archive.
+3. Public releases, once deposited on Zenodo, will be the long-term archival copy of each released build and its raw-snapshot checksums. They do not replace the raw archive.
 4. If an Imperial archive copy is wanted, request a small RDF-Active allocation through ReCAP. This costs RCS credits, so it needs approval. Copy with Globus, verify SHA-256 checksums against the manifests, and only then retire the RDS copy.
 5. Revisit before **February 2027**, leaving a margin before the Easter write freeze.
 

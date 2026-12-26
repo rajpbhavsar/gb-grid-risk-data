@@ -18,7 +18,7 @@ These are all ex-post values. None was known at any decision time.
   - Settlement periods 26 and 27 (12:30 to 13:30) settled at £1,950/MWh.
   - Periods 31 to 38 (15:00 to 19:00) settled at £2,900/MWh.
   - These ten are every period above £1,000/MWh in the whole of 2025.
-- **The day overall:** the median price was £152.93/MWh and the minimum £6.42/MWh below zero.
+- **The day overall:** the median price was £152.93/MWh and the minimum was −£6.42/MWh.
 - **The surrounding fortnight:** no other day from 1 to 15 January had a maximum above £216/MWh.
 - **System length:** the net imbalance volume was positive (system short) in all ten periods, between 29 and 552 MWh.
 - **Demand and wind:**
@@ -69,4 +69,4 @@ python examples/case_study_2025_01_08.py --data DATA --out case_study
 
 This writes the figure and `case_study.json`, which holds every number above. The analysis job on CX3 (`hpc/jobs/40_analysis.pbs`) runs the same script on each release build.
 
-Contains BMRS data © Elexon Limited copyright and database right 2025. Supported by National Energy SO Open Data.
+Contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data.

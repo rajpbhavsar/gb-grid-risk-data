@@ -163,7 +163,9 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
     from .data import read  # local import keeps asof usable without the data module
 
     late = _check_targets(targets, target_col, decision_col, mode)
-    utc = pd.DataFrame({c: targets[c].dt.tz_convert("UTC") for c in (target_col, decision_col)})
+    # Work on UTC copies under internal names, so the caller's zones and column names cannot affect the join.
+    utc = pd.DataFrame({"_target": targets[target_col].dt.tz_convert("UTC"),
+                        "_decision": targets[decision_col].dt.tz_convert("UTC")})
     out = targets.copy()
     report: dict = {"mode": mode, "targets": int(len(targets)),
                     "decision_at_or_after_target_start": int(late.sum()), "guarantee": GUARANTEE, "sources": {}}
@@ -179,15 +181,17 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
             # ``read`` filters on the table's event date: a London settlement date for NDF, a UTC date for
             # WINDFOR. In summer 23:00-24:00 UTC already belongs to the next settlement date.
             zone = LONDON if S.TABLES[name].event_date_column == "settlement_date" else "UTC"
-            lo, hi = (t.tz_convert(zone) for t in (utc[target_col].min(), utc[target_col].max()))
-            f = read(name, data_dir, start=lo.date(), end=hi.date(),
+            days = utc["_target"].dt.tz_convert(zone).dt.date
+            bounds = {} if days.empty else {"start": days.min(), "end": days.max()}
+            f = read(name, data_dir, **bounds,
                      columns=["start_time_utc", "published_at_utc", "available_at_utc", "available_at_basis",
                               "retrieved_at_utc", "information_class", value])
         key = f["start_time_utc"]
         eligible = (f["information_class"] == S.FORECAST_PUBLISHED) & f["available_at_basis"].isin(STRICT_BASES) \
             & f["available_at_utc"].notna()
         issued_late = eligible & (f["published_at_utc"] >= key)
-        g = f.loc[eligible & ~issued_late].assign(_key=key)
+        g = f.loc[eligible & ~issued_late].assign(
+            _key=key.dt.tz_convert("UTC"), available_at_utc=f["available_at_utc"].dt.tz_convert("UTC"))
         ident = ["_key", "available_at_utc"]
         dup = g.duplicated(ident, keep=False)
         if dup.any():
@@ -198,11 +202,11 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
         n_dup = int(g.duplicated(ident).sum())
         g = g.drop_duplicates(ident)
         t = utc.copy()
-        t["_key"] = t[target_col].dt.floor("h") if cfg["key"] == "hour" else t[target_col]
-        picked = forecast_asof(g, t, target_col="_key", decision_col=decision_col,
+        t["_key"] = t["_target"].dt.floor("h") if cfg["key"] == "hour" else t["_target"]
+        picked = forecast_asof(g, t, target_col="_key", decision_col="_decision",
                                value_cols=[value, "published_at_utc", "retrieved_at_utc", "available_at_basis"])
         chosen = picked["forecast_available_at_utc"].notna()
-        if (picked.loc[chosen, "forecast_available_at_utc"] > picked.loc[chosen, decision_col]).any():
+        if (picked.loc[chosen, "forecast_available_at_utc"] > picked.loc[chosen, "_decision"]).any():
             raise LeakageError(f"{name}: a selected vintage became available after its decision time")
         out[f"{name}_value"] = picked[value]
         out[f"{name}_issued_at_utc"] = picked["published_at_utc"]

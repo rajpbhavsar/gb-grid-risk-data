@@ -31,9 +31,9 @@ The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixe
 
 ## What is in the data
 
-| Table | What it holds | Grain | Rows (2025) |
+| Table | What it holds | Grain | Rows |
 |---|---|---|---|
-| `system_prices` | System sell and buy price, net imbalance volume, accepted volumes | settlement period | 17,520 |
+| `system_prices` | Imbalance price (`system_sell_price_gbp_mwh`, equal to the buy price throughout 2025), net imbalance volume, accepted volumes | settlement period | 17,520 |
 | `wind_outturn` | Transmission-metered wind generation (FUELHH) | settlement period | 17,520 |
 | `demand_outturn` | Initial national and transmission demand (INDO, ITSDO) | settlement period | 17,520 |
 | `wind_forecast` | Every published WINDFOR vintage, with its publish time | publish time x target hour | 212,990 |
@@ -55,10 +55,12 @@ This dataset keeps every vintage with its publish time. `asof_features` picks, f
 
 ## Getting the data
 
-| File | What it is | SHA-256 |
-|---|---|---|
-| [gb-grid-risk-data-2025-v0.2.0.tar.gz](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz) | Processed data: Parquet tables, data dictionary, health report, attribution, checksums | `cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743` |
-| [gb_grid_risk_data-0.2.1-py3-none-any.whl](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl) | Python package: reading, point-in-time joins, the full pipeline | in [ASSETS.sha256](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/ASSETS.sha256) |
+| File | What it is |
+|---|---|
+| [gb-grid-risk-data-2025-v0.2.0.tar.gz](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz) | Processed data, 4.5 MB: Parquet tables, data dictionary, health report, attribution |
+| [gb_grid_risk_data-0.2.1-py3-none-any.whl](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl) | Python package: reading, point-in-time joins, the full pipeline ([checksums](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/ASSETS.sha256)) |
+
+SHA-256 of the data archive: `cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743`
 
 The raw Elexon and NESO API responses behind the tables are preserved but not publicly available at present. The pipeline can retrieve them again from the sources, although revised values may differ.
 
@@ -84,6 +86,8 @@ folder = fetch(
 january = read("system_prices", folder, start="2025-01-01", end="2025-01-31")
 ```
 
+If you have already unpacked the archive, use `folder = "gb-grid-risk-data-2025-v0.2.0"` instead of `fetch`.
+
 ## Forecasts as they were known
 
 ```python
@@ -105,6 +109,13 @@ For every feature you get:
 - the basis of the availability time;
 - the lead time.
 
+For a decision at 09:00 London time instead, which is 08:00 UTC in summer:
+
+```python
+local = day.dt.tz_localize(None) - pd.Timedelta(days=1) + pd.Timedelta(hours=9)
+targets["decision_time_utc"] = local.dt.tz_localize("Europe/London").dt.tz_convert("UTC")
+```
+
 `report` gives coverage and exclusions. How the selection works:
 - Tables that hold outcomes, such as prices, outturns and costs, are refused as features.
 - Each decision time must fall before its period starts. `mode="retrospective"` relaxes that check, for studying what had been published by a later time.
@@ -118,7 +129,7 @@ For every feature you get:
 - [docs/case_study_2025-01-08.md](docs/case_study_2025-01-08.md): the £2,900/MWh prices of 8 January 2025, and what had been forecast beforehand.
 - [docs/research_examples.md](docs/research_examples.md): price tails, the wind and demand comparisons, and constraint costs, with methods and limitations.
 
-Install with `pip install -e ".[examples]"` from a clone of this repository. The notebooks need only a data folder.
+Install with `pip install -e ".[examples]"` from a clone of this repository. The notebooks also need a data folder: `python notebooks/run_notebooks.py --data <folder>` runs both without Jupyter.
 
 ## Things to know before using it
 
@@ -130,7 +141,7 @@ Details: [docs/data_quality.md](docs/data_quality.md).
 
 ## Rebuilding it
 
-From a clone of this repository, the pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report:
+From a clone of this repository, the pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report (commands for Linux, macOS or Git Bash):
 
 ```bash
 pip install -e ".[dev,examples]" && python -m pytest -q

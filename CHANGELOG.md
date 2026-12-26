@@ -9,14 +9,19 @@ Package fix. The data is unchanged: use the 0.2.0 data archive.
   - Affected: `demand_forecast_*` features of up to two half-hours at the end of a batch, when targets are read from a data folder. For 2025 this can happen on the 210 UTC days from 30 March to 25 October.
   - Not affected: batches made of whole settlement days, a full calendar year, wind features, `forecast_asof`, and forecasts passed in `frames`.
   - The features were missing, not wrong. No later vintage was used, and `report` showed the reduced coverage.
-- Target and decision times in any time zone are now accepted. London-time targets previously raised an error.
+- `asof_features` could select vintages published after the decision time if the caller's decision column was named `_key`, an internal name. Column names no longer affect the selection. The default names were never affected.
+- Targets, decision times and `frames` in any time zone are now accepted. London-time targets previously raised an error when read against a data folder.
+- Empty targets return empty features instead of an error.
 
 ### Checked
 - Rebuilding from the original source responses reproduces all nine Parquet files of 0.2.0 byte for byte. The notebooks and the case study give the same results with both versions.
 
 ### Changed
 - README: download links, checksums and installation. It no longer says the release is pending.
-- The dataset card written by `gbgrid release` no longer says the raw source responses are published. For 0.2.0 they are not public.
+- The dataset card written by `gbgrid release` no longer says the raw source responses are published.
+
+### Correction to 0.2.0
+- The `README.md` inside the 0.2.0 data archive says that the raw source responses "are published separately". They are not public. The archive itself is left unchanged so that its checksum stays valid.
 - Continuous integration also runs on Windows and macOS.
 
 ## 0.2.0
@@ -33,9 +38,9 @@ First data release: calendar 2025.
   - `constraint_costs` (NESO).
 - One rolling snapshot: `boundary_limits` (NESO OTF), retrieved 18 November 2026. Its data dates run from 26 December 2025 to 23 May 2027. It is not 2025 history.
 - Validation has no failures and two source-related warnings: NESO has no constraint-cost row for 8 April 2025, and 471 exact duplicate NDF records were removed.
-- Three release files, each with its own checksum:
+- Three files are built for each release, each with its own checksum:
   - a data archive (tables, README, data dictionary, `DATASET_HEALTH.md`, attribution, `CITATION.cff`, `SHA256SUMS`);
-  - a raw archive (the source responses);
+  - a raw archive (the source responses), which is preserved but was not published with 0.2.0;
   - the Python package.
 
   The data and raw archives are byte-reproducible from the same build.
