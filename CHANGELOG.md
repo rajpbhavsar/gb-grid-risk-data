@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1 – 2026-12-26
+
+Package fix. The data is unchanged: use the 0.2.0 data archive.
+
+### Fixed
+- `asof_features` could leave demand-forecast features empty during British Summer Time. Settlement dates are London dates, but the function chose which dates to read from the UTC date of the last target. When the targets ended at 23:00 or 23:30 UTC in summer, those periods belong to the next settlement date, and their vintages were not read.
+  - Affected: `demand_forecast_*` features of up to two half-hours at the end of a batch, when targets are read from a data folder. For 2025 this can happen on the 210 UTC days from 30 March to 25 October.
+  - Not affected: batches made of whole settlement days, a full calendar year, wind features, `forecast_asof`, and forecasts passed in `frames`.
+  - The features were missing, not wrong. No later vintage was used, and `report` showed the reduced coverage.
+- Target and decision times in any time zone are now accepted. London-time targets previously raised an error.
+
+### Checked
+- Rebuilding from the original source responses reproduces all nine Parquet files of 0.2.0 byte for byte. The notebooks and the case study give the same results with both versions.
+
+### Changed
+- README: download links, checksums and installation. It no longer says the release is pending.
+- The dataset card written by `gbgrid release` no longer says the raw source responses are published. For 0.2.0 they are not public.
+- Continuous integration also runs on Windows and macOS.
+
 ## 0.2.0
 
 First data release: calendar 2025.

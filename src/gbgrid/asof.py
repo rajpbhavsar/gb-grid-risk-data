@@ -17,6 +17,7 @@ from typing import Iterable
 import pandas as pd
 
 from . import schemas as S
+from .settlement import LONDON
 
 STRICT_BASES = frozenset({S.BASIS_PUBLISH_TIME, S.BASIS_PUBLICATION_DATE})
 
@@ -162,6 +163,7 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
     from .data import read  # local import keeps asof usable without the data module
 
     late = _check_targets(targets, target_col, decision_col, mode)
+    utc = pd.DataFrame({c: targets[c].dt.tz_convert("UTC") for c in (target_col, decision_col)})
     out = targets.copy()
     report: dict = {"mode": mode, "targets": int(len(targets)),
                     "decision_at_or_after_target_start": int(late.sum()), "guarantee": GUARANTEE, "sources": {}}
@@ -174,7 +176,10 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
         if frames and name in frames:
             f = frames[name]
         else:
-            lo, hi = targets[target_col].min(), targets[target_col].max()
+            # ``read`` filters on the table's event date: a London settlement date for NDF, a UTC date for
+            # WINDFOR. In summer 23:00-24:00 UTC already belongs to the next settlement date.
+            zone = LONDON if S.TABLES[name].event_date_column == "settlement_date" else "UTC"
+            lo, hi = (t.tz_convert(zone) for t in (utc[target_col].min(), utc[target_col].max()))
             f = read(name, data_dir, start=lo.date(), end=hi.date(),
                      columns=["start_time_utc", "published_at_utc", "available_at_utc", "available_at_basis",
                               "retrieved_at_utc", "information_class", value])
@@ -192,7 +197,7 @@ def asof_features(targets: pd.DataFrame, sources: Iterable[str] = ("wind_forecas
                                  f"values; resolve the duplicates before building features")
         n_dup = int(g.duplicated(ident).sum())
         g = g.drop_duplicates(ident)
-        t = targets[[target_col, decision_col]].copy()
+        t = utc.copy()
         t["_key"] = t[target_col].dt.floor("h") if cfg["key"] == "hour" else t[target_col]
         picked = forecast_asof(g, t, target_col="_key", decision_col=decision_col,
                                value_cols=[value, "published_at_utc", "retrieved_at_utc", "available_at_basis"])

@@ -1,5 +1,7 @@
 # GB Grid Risk Data
 
+[![tests](https://github.com/rajpbhavsar/gb-grid-risk-data/actions/workflows/ci.yml/badge.svg)](https://github.com/rajpbhavsar/gb-grid-risk-data/actions/workflows/ci.yml)
+
 Versioned tables of Great Britain's electricity balancing data for 2025:
 - half-hourly imbalance prices;
 - wind and demand outturns;
@@ -8,7 +10,9 @@ Versioned tables of Great Britain's electricity balancing data for 2025:
 
 Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can use them only as they were published before a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
 
-> **Status:** version 0.2.0. Download links and the DOI are added here when the release is published.
+**[Download the 2025 data](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz)** (4.5 MB, Parquet) or see [Getting the data](#getting-the-data).
+
+The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixes a bug that left some summer demand-forecast features empty; the data tables were not affected ([changelog](CHANGELOG.md)).
 
 ![Imbalance price by decile of the day-ahead wind forecast, 2025](docs/figures/2025/B1_price_by_wind_forecast_decile.png)
 
@@ -17,6 +21,13 @@ Every row also says what is known about when it became available. Forecasts carr
 - *The median price stays near £82 to £92/MWh up to a forecast of about 14 GW. It falls to £55/MWh in the windiest decile.*
 - *Across the deciles, the share of negative-price periods rises from 0.1% to 17.2%.*
 - *This shows an association, not a causal effect. Sources: Elexon WINDFOR vintages and DISEBSP system prices.*
+
+## What you can study with it
+
+- When imbalance prices spike or turn negative, and what had been forecast beforehand.
+- How demand forecast errors change with lead time.
+- How balancing conditions vary with forecast wind and demand.
+- How NESO's daily constraint costs and volumes move with wind and price.
 
 ## What is in the data
 
@@ -44,27 +55,32 @@ This dataset keeps every vintage with its publish time. `asof_features` picks, f
 
 ## Getting the data
 
-Each release publishes three separately versioned files, each with a SHA-256 checksum:
+| File | What it is | SHA-256 |
+|---|---|---|
+| [gb-grid-risk-data-2025-v0.2.0.tar.gz](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz) | Processed data: Parquet tables, data dictionary, health report, attribution, checksums | `cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743` |
+| [gb_grid_risk_data-0.2.1-py3-none-any.whl](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl) | Python package: reading, point-in-time joins, the full pipeline | in [ASSETS.sha256](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/ASSETS.sha256) |
 
-- **Data archive**, e.g. `gb-grid-risk-data-2025-v0.2.0.tar.gz`: Parquet tables, a short README, the data dictionary, a health report, attribution, `CITATION.cff` and `SHA256SUMS`.
-- **Raw archive** (`...-raw.tar.gz`): the exact API responses the tables were built from.
-- **Python package** `gb-grid-risk-data`: reading, point-in-time joins and the full pipeline.
+The raw Elexon and NESO API responses behind the tables are preserved but not publicly available at present. The pipeline can retrieve them again from the sources, although revised values may differ.
 
-The first public release is pending approval. Download links and the DOI will be added here when it is published.
-
-The tables are plain Parquet, so pandas alone is enough:
+The tables are plain Parquet, so pandas with pyarrow is enough. Download and unpack the data archive, then:
 
 ```python
 import pandas as pd
 prices = pd.read_parquet("gb-grid-risk-data-2025-v0.2.0/system_prices")
 ```
 
-With the package, you can filter by date and fetch a release with checksum verification:
+The package adds date filters, point-in-time joins and a download that checks the SHA-256 before unpacking. It needs Python 3.10 or later:
+
+```bash
+pip install https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.1/gb_grid_risk_data-0.2.1-py3-none-any.whl
+```
 
 ```python
 from gbgrid.data import fetch, read
 
-folder = fetch(url, sha256)        # URL and SHA-256 from the release page; verified before extraction
+folder = fetch(
+    "https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz",
+    "cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743")
 january = read("system_prices", folder, start="2025-01-01", end="2025-01-31")
 ```
 
@@ -114,7 +130,7 @@ Details: [docs/data_quality.md](docs/data_quality.md).
 
 ## Rebuilding it
 
-The pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report:
+From a clone of this repository, the pipeline fetches from the Elexon and NESO APIs, stores each response byte for byte with a checksum, and builds deterministic Parquet with a manifest and a validation report:
 
 ```bash
 pip install -e ".[dev,examples]" && python -m pytest -q
@@ -131,7 +147,9 @@ The 2025 release was built on Imperial College London's CX3 cluster ([docs/hpc_s
 
 ## Citation, licence and author
 
-Please cite the version you used ([CITATION.cff](CITATION.cff)).
+Please cite the version you used. [CITATION.cff](CITATION.cff) describes the software and lists the 2025 dataset as a separate reference. For the data:
+
+> Bhavsar, R. (2026). GB Grid Risk Data: calendar 2025 (version 0.2.0) [Data set]. https://github.com/rajpbhavsar/gb-grid-risk-data/releases/tag/v0.2.0
 
 Code is MIT-licensed. The data keeps its source licences, and any use must carry both attributions:
 

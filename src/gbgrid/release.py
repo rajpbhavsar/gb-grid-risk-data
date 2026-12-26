@@ -103,9 +103,9 @@ history is unavailable from the source.
 {snap}
 """
     raw = raw_info or {}
-    raw_line = (f"The exact source responses used by this build are published separately as "
+    raw_line = (f"The exact source responses used by this build are archived separately as "
                 f"`{raw['file']}` (SHA-256 `{raw['sha256']}`, {raw['snapshots']:,} snapshots), under the same "
-                f"source licences." if raw else "Raw source snapshots are not included in this release.")
+                f"source licences. The release page says whether that file is public." if raw else "Raw source snapshots are not included in this release.")
     return f"""# {TITLE}, release {version}
 
 Half-hourly GB imbalance prices, wind and demand outturns, every published wind and demand forecast

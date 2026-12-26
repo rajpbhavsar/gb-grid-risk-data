@@ -181,3 +181,91 @@ def test_mixed_datetime_resolutions_are_aligned():
     targets["decision_time_utc"] = targets["decision_time_utc"].dt.as_unit("ns")
     out, _ = asof_features(targets, sources=["wind_forecast"], frames={"wind_forecast": wind})
     assert out.loc[0, "wind_forecast_value"] == 200.0
+
+
+# ---- settlement dates are London dates, target starts are UTC ---------------------------------------
+
+@pytest.fixture
+def ndf_folder(tmp_path):
+    """On-disk demand_forecast for clock-change years: one vintage per period, issued two days ahead.
+    The value encodes the settlement date and period, so a misaligned match cannot pass unnoticed."""
+    from datetime import date, datetime, timedelta, timezone
+
+    from gbgrid.pipeline import write_table_files
+    from gbgrid.settlement import date_range, period_start_utc, periods_in_day
+    from gbgrid.transform import to_arrow
+
+    rows = []
+    for first, last in (("2024-02-28", "2024-03-01"), ("2024-03-30", "2024-04-02"), ("2024-10-26", "2024-10-28"),
+                        ("2024-12-31", "2025-01-02"), ("2025-03-29", "2025-04-01"), ("2025-07-09", "2025-07-12"),
+                        ("2025-10-24", "2025-10-28")):
+        for d in date_range(date.fromisoformat(first), date.fromisoformat(last)):
+            issued = datetime(d.year, d.month, d.day, 3, tzinfo=timezone.utc) - timedelta(days=2)
+            for p in range(1, periods_in_day(d) + 1):
+                start = period_start_utc(d, p)
+                rows.append({"settlement_date": d, "settlement_period": p, "start_time_utc": start,
+                             "published_at_utc": issued, "demand_mw": d.toordinal() * 100.0 + p,
+                             "forecast_horizon_hours": (start - issued).total_seconds() / 3600,
+                             "information_class": S.FORECAST_PUBLISHED, "available_at_utc": issued,
+                             "available_at_basis": S.BASIS_PUBLISH_TIME, "retrieved_at_utc": issued,
+                             "source_dataset": "test", "source_snapshot": "test"})
+    write_table_files(to_arrow(rows, S.DEMAND_FORECAST), S.DEMAND_FORECAST, tmp_path)
+    return tmp_path
+
+
+def _demand(folder, starts):
+    from gbgrid.asof import asof_features
+    targets = pd.DataFrame({"start_time_utc": starts})
+    targets["decision_time_utc"] = targets["start_time_utc"] - pd.Timedelta(hours=15)
+    return asof_features(targets, sources=["demand_forecast"], data_dir=folder)
+
+
+def _expected(starts):
+    from gbgrid.settlement import settlement_period_of
+    keys = [settlement_period_of(t.to_pydatetime()) for t in starts]
+    return [d.toordinal() * 100.0 + p for d, p in keys]
+
+
+@pytest.mark.parametrize("day", ["2024-02-29", "2024-03-31", "2024-10-26", "2024-10-27", "2024-12-31", "2025-01-01",
+                                 "2025-03-30", "2025-03-31", "2025-07-10", "2025-10-25", "2025-10-26"])
+def test_utc_day_of_targets_keeps_every_demand_vintage(ndf_folder, day):
+    """In summer the periods starting 23:00 and 23:30 UTC belong to the next settlement date."""
+    starts = pd.date_range(day, periods=48, freq="30min", tz="UTC")
+    out, report = _demand(ndf_folder, starts)
+    assert out["demand_forecast_value"].tolist() == _expected(starts)
+    assert report["sources"]["demand_forecast"]["coverage"] == 1.0
+
+
+def test_features_do_not_depend_on_how_targets_are_batched(ndf_folder):
+    starts = pd.date_range("2025-10-25 22:00", "2025-10-27 01:30", freq="30min", tz="UTC")
+    whole, _ = _demand(ndf_folder, starts)
+    single = [_demand(ndf_folder, starts[[i]])[0]["demand_forecast_value"].iloc[0] for i in range(len(starts))]
+    assert single == whole["demand_forecast_value"].tolist() == _expected(starts)
+
+
+@pytest.mark.parametrize("day, n", [("2025-03-30", 46), ("2025-07-10", 48), ("2025-10-26", 50)])
+def test_targets_in_london_time_match_utc_targets(ndf_folder, day, n):
+    local = pd.date_range(day, pd.Timestamp(day) + pd.Timedelta(days=1), freq="30min", tz="Europe/London",
+                          inclusive="left")
+    assert len(local) == n
+    out, _ = _demand(ndf_folder, local)
+    assert out["demand_forecast_value"].tolist() == _expected(local.tz_convert("UTC"))
+    assert out["start_time_utc"].tolist() == list(local)  # the caller's own columns are returned unchanged
+
+
+def test_london_time_targets_read_the_right_wind_hours(tmp_path):
+    """WINDFOR files are filtered by UTC date; local midnight in summer is 23:00 UTC the day before."""
+    from gbgrid.asof import asof_features
+    from gbgrid.pipeline import write_table_files
+    from gbgrid.transform import to_arrow
+    issued = T("2025-10-24 03:00").to_pydatetime()
+    hours = pd.date_range("2025-10-25 20:00", "2025-10-27 03:00", freq="h", tz="UTC")
+    rows = [{"published_at_utc": issued, "start_time_utc": h.to_pydatetime(), "forecast_horizon_hours": 1.0,
+             "generation_mw": float(i), "information_class": S.FORECAST_PUBLISHED, "available_at_utc": issued,
+             "available_at_basis": S.BASIS_PUBLISH_TIME, "retrieved_at_utc": issued, "source_dataset": "test",
+             "source_snapshot": "test"} for i, h in enumerate(hours)]
+    write_table_files(to_arrow(rows, S.WIND_FORECAST), S.WIND_FORECAST, tmp_path)
+    local = pd.date_range("2025-10-26", "2025-10-27", freq="30min", tz="Europe/London", inclusive="left")
+    targets = pd.DataFrame({"start_time_utc": local, "decision_time_utc": local - pd.Timedelta(hours=15)})
+    out, _ = asof_features(targets, sources=["wind_forecast"], data_dir=tmp_path)
+    assert out["wind_forecast_value"].tolist() == [3.0 + i // 2 for i in range(50)]

@@ -2,9 +2,11 @@ cff-version: 1.2.0
 message: "If you use this software or dataset, please cite it as below. Please also give the source attributions in docs/licensing.md."
 title: "GB Grid Risk Data: point-in-time-aware open data for GB balancing-market risk, renewable forecasts and transmission constraints"
 type: software
-version: 0.2.0
+version: 0.2.1
+date-released: 2026-12-26
 license: MIT
-# Before the first public release: add repository-code, date-released and the Zenodo DOI.
+repository-code: "https://github.com/rajpbhavsar/gb-grid-risk-data"
+url: "https://github.com/rajpbhavsar/gb-grid-risk-data/releases/tag/v0.2.1"
 authors:
   - family-names: Bhavsar
     given-names: Raj
@@ -18,3 +20,14 @@ keywords:
   - transmission constraints
   - point-in-time data
   - open data
+references:
+  - type: data
+    title: "GB Grid Risk Data: calendar 2025"
+    version: 0.2.0
+    date-released: 2026-11-19
+    url: "https://github.com/rajpbhavsar/gb-grid-risk-data/releases/tag/v0.2.0"
+    notes: "Data archive SHA-256 cf077d794aa5e61041291f17a9009658cca1405c3746b49fa3813ae04cc4e743. Data keep the Elexon and NESO source licences."
+    authors:
+      - family-names: Bhavsar
+        given-names: Raj
+        affiliation: "Imperial College London, Department of Chemical Engineering"

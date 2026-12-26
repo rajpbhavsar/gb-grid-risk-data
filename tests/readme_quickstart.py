@@ -2,8 +2,8 @@
 
     python tests/readme_quickstart.py --readme README.md --archive <data .tar.gz> --sha256 <hex> --work <dir>
 
-Only ``url`` and ``sha256`` are supplied (the README says they come from the release page). The
-first block reads the folder by its released name, so the extracted folder is also exposed under
+The README's download URL is replaced by the local archive, so its checksum is tested without a
+second download. The first block reads the folder by its released name, so the extracted folder is also exposed under
 that name. Used by ``hpc/jobs/60_python_matrix.pbs``; not collected by pytest.
 """
 from __future__ import annotations
@@ -34,7 +34,10 @@ def main() -> None:
     named = re.search(r'read_parquet\("([^"/]+)/', blocks[0]).group(1)  # e.g. gb-grid-risk-data-2025-v0.2.0
     if not Path(named).exists():
         Path(named).symlink_to(folder, target_is_directory=True)
-    ns: dict = {"url": url, "sha256": a.sha256, "__name__": "__main__"}
+    released = re.compile(r'https://github\.com/\S+?/' + re.escape(Path(a.archive).name))
+    blocks = [released.sub(url, b) for b in blocks]
+    os.environ["GBGRID_CACHE"] = str(work / "cache")
+    ns: dict = {"__name__": "__main__"}
     for i, block in enumerate(blocks, 1):
         exec(compile(block, f"README python block {i}", "exec"), ns)  # noqa: S102
     assert len(ns["prices"]) == 17520, len(ns["prices"])

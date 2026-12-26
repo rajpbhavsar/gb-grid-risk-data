@@ -75,6 +75,7 @@ For each target period, `asof_features`:
 - takes the latest vintage with `available_at_utc <= decision_time_utc`, and leaves the value missing when none exists;
 - skips vintages issued at or after the start of the target period, because they are not forecasts of it;
 - uses only rows with `information_class == "forecast_published"` and an availability time from the source;
+- accepts targets in any time zone and any batching: settlement dates are London dates, so in summer the periods starting at 23:00 and 23:30 UTC belong to the next one, and their vintages are read too (fixed in 0.2.1);
 - maps half-hour targets to WINDFOR's hourly targets, and to NDF's settlement periods;
 - refuses ex-post tables (prices, outturns, costs, boundary limits) with `LeakageError`.
 
