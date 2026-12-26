@@ -67,7 +67,7 @@ Rows identical in every column are dropped and counted. Rows that share a primar
 
 ## Known limitations
 
-- `system_prices` and `constraint_costs` are latest revisions at retrieval. When each value was first published is unknown, so they are outcomes or descriptors, not decision-time features.
+- `system_prices` and `constraint_costs` are the versions the sources returned at retrieval; the settlement run behind each price is not identified. When each value was first published is unknown, so they are outcomes or descriptors, not decision-time features.
 - System imbalance prices are settlement prices, not prices anyone could trade at in advance.
 - `wind_forecast` (WINDFOR) and `wind_outturn` (FUELHH) are not treated as comparable. Their gap is strongly associated with NESO constraint volumes and may mix forecast error with definitional differences, so it is not read as forecast error.
 - `boundary_limits` is a rolling NESO snapshot (one retrieval). Its data dates are not historical coverage of the build window, and limits are capabilities, not flows or costs.

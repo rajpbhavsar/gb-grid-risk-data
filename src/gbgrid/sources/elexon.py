@@ -14,7 +14,7 @@ BASE = "https://data.elexon.co.uk/bmrs/api/v1"
 
 
 def system_prices_url(day: str) -> str:
-    """DISEBSP: latest settlement run of system prices for one settlement date."""
+    """DISEBSP: system prices for one settlement date (the response does not identify the settlement run)."""
     return f"{BASE}/balancing/settlement/system-prices/{day}?format=json"
 
 

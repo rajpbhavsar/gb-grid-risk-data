@@ -25,7 +25,7 @@ These questions shape the design choices below. Statistical associations in this
 |---|---|---|
 | `ex_post_observation` | Measured fact with a source publish timestamp | `wind_outturn`, `demand_outturn` |
 | `forecast_published` | Forecast with a source-stated publication time | `wind_forecast`, `demand_forecast`, `boundary_limits` forecasts published before their data date |
-| `ex_post_revisable` | Latest revision at retrieval; earlier vintages are not published by the source | `system_prices`, `constraint_costs`, `boundary_limits` actuals published on/after their week |
+| `ex_post_revisable` | Version returned at retrieval, which may since have been revised; earlier versions are not published by the source | `system_prices`, `constraint_costs`, `boundary_limits` actuals published on/after their week |
 | `unknown_asof` | Historical availability cannot be established | `boundary_limits` forecasts published on/after their data date |
 | `ex_ante_published` | A value the source does not label as a forecast (e.g. NESO's `actual`) published before the period it describes, with a known publication date. Later publications may supersede it. | `boundary_limits` actuals published before their week |
 
@@ -54,7 +54,7 @@ A settlement day runs from 00:00 to 24:00 Europe/London time, in 30-minute perio
 
 ## Source-specific decisions
 
-- **System prices (Elexon DISEBSP).** The endpoint returns the latest settlement run, with no run identifier. `createdDateTime` refers to the returned version: in the pilot it was about 24 hours after delivery. It is therefore not a first-publication time. Prices are classed `ex_post_revisable` and are targets/descriptors, never as-of features. Re-fetching with `--refresh` archives later runs as new vintages.
+- **System prices (Elexon DISEBSP).** The endpoint returns one version per period, with no run identifier. `createdDateTime` appears to refer to the returned version: for 94% of 2025 periods it is about 24 hours after delivery (see issue 5 in [data_quality.md](data_quality.md)). It is therefore not a first-publication time. Prices are classed `ex_post_revisable` and are targets/descriptors, never as-of features. Re-fetching with `--refresh` archives later runs as new vintages.
 - **Wind forecast (Elexon WINDFOR).** These are NESO forecasts as published on BMRS: eight vintages a day, hourly targets, explicit UTC `publishTime`. Vintages also contain targets that have already started (negative horizons); these are kept but flagged. We chose WINDFOR over the NESO portal's "Historic Day Ahead Wind Forecast" resource. In that resource `Forecast_Timestamp` is a timezone-less local time that, on the days checked, falls *after* the start of many target periods (for example 08:45 on the target day), so its issue-time meaning cannot be verified (see `data_quality.md`).
 - **Demand forecast (Elexon NDF).** Every vintage published in each UTC day is stored. Rows identical in every column (seen in real responses) are dropped and counted. Conflicting duplicates fail the build.
 - **Outturns (Elexon FUELHH wind, INDO/ITSDO demand).** Keyed by settlement date and period, with BMRS publish time. Validation checks that nothing is published before its period ends.

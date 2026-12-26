@@ -13,7 +13,7 @@ TS = pa.timestamp("us", tz="UTC")
 #: Information classes (see docs/methodology.md, "Information classes").
 EX_POST_OBSERVATION = "ex_post_observation"     # measured fact, source publish time known
 FORECAST_PUBLISHED = "forecast_published"       # forecast with source-stated publication time
-EX_POST_REVISABLE = "ex_post_revisable"         # latest revision at retrieval; vintages not published
+EX_POST_REVISABLE = "ex_post_revisable"         # version returned at retrieval; earlier versions not published
 UNKNOWN_ASOF = "unknown_asof"                   # historical availability cannot be established
 EX_ANTE_PUBLISHED = "ex_ante_published"         # non-forecast value (e.g. source label "actual") published
                                                 # before the period it describes; may be superseded later
@@ -88,7 +88,7 @@ SYSTEM_PRICES = TableSpec(
     grain="settlement_date x settlement_period",
     primary_key=("settlement_date", "settlement_period"),
     event_date_column="settlement_date", half_hourly=True, complete_calendar=True,
-    description="GB imbalance (system) prices and balancing volumes; latest settlement run at retrieval.",
+    description="GB imbalance (system) prices and balancing volumes; as returned by Elexon at retrieval (settlement run not identified).",
     columns=_SP + (
         _f("system_sell_price_gbp_mwh", "GBP/MWh", "System Sell Price: the imbalance price for the period, calculated after delivery. Since November 2015 it normally equals the System Buy Price. May be negative."),
         _f("system_buy_price_gbp_mwh", "GBP/MWh", "System Buy Price: normally equal to the System Sell Price. May be negative."),

@@ -20,7 +20,8 @@ Package fix. The data is unchanged: use the 0.2.0 data archive.
 - README: download links, checksums and installation. It no longer says the release is pending.
 - The dataset card written by `gbgrid release` no longer says the raw source responses are published.
 
-### Correction to 0.2.0
+### Corrections to 0.2.0
+- System prices were described as the "latest settlement run" or "latest revision". The source does not identify the run, and creation times suggest that most values come from a calculation about a day after delivery. The values are unchanged; the documentation now says this.
 - The `README.md` inside the 0.2.0 data archive says that the raw source responses "are published separately". They are not public. The archive itself is left unchanged so that its checksum stays valid.
 - Continuous integration also runs on Windows and macOS.
 

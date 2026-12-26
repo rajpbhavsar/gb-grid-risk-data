@@ -8,7 +8,7 @@ Versioned tables of Great Britain's electricity balancing data for 2025:
 - every published wind and demand forecast vintage;
 - NESO constraint costs.
 
-Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can use them only as they were published before a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
+Every row also says what is known about when it became available. Forecasts carry their source publication times, so you can select only those published by a chosen decision time. Values without a source publication time, such as settlement prices, are marked as unknown.
 
 **[Download the 2025 data](https://github.com/rajpbhavsar/gb-grid-risk-data/releases/download/v0.2.0/gb-grid-risk-data-2025-v0.2.0.tar.gz)** (4.5 MB, Parquet) or see [Getting the data](#getting-the-data).
 
@@ -24,8 +24,8 @@ The current versions are data 0.2.0 and Python package 0.2.1. Package 0.2.1 fixe
 
 ## What you can study with it
 
-- When imbalance prices spike or turn negative, and what had been forecast beforehand.
-- How demand forecast errors change with lead time.
+- When imbalance prices spike or turn negative, and what had been forecast beforehand. One year holds few extremes: all ten periods above £1,000/MWh fall on 8 January.
+- How demand forecast errors change with lead time. Compare the same periods at each lead time: beyond about 24 hours, not every period has a forecast.
 - How balancing conditions vary with forecast wind and demand.
 - How NESO's daily constraint costs and volumes move with wind and price.
 
@@ -119,7 +119,7 @@ targets["decision_time_utc"] = local.dt.tz_localize("Europe/London").dt.tz_conve
 `report` gives coverage and exclusions. How the selection works:
 - Tables that hold outcomes, such as prices, outturns and costs, are refused as features.
 - Each decision time must fall before its period starts. `mode="retrospective"` relaxes that check, for studying what had been published by a later time.
-- The guarantee is that every selected forecast was published, according to the source, before the decision time.
+- The guarantee is that every selected forecast was published, according to the source, at or before the decision time.
 - The values are as retrieved in November 2026. A source may have revised a vintage after publishing it, and that cannot be detected from these data.
 
 ## Examples
@@ -133,7 +133,7 @@ Install with `pip install -e ".[examples]"` from a clone of this repository. The
 
 ## Things to know before using it
 
-- System prices are settlement prices calculated after delivery. They are outcomes, not prices anyone could trade at, and their first-publication times are unknown.
+- System prices are settlement prices calculated after delivery. They are outcomes, not prices anyone could trade at, and their first-publication times are unknown. The settlement run behind each price is not identified; most were created about a day after delivery, so they may differ from final settlement values.
 - WINDFOR (wind forecast) and FUELHH (metered wind) are not treated as comparable. Their gap is strongly associated with NESO constraint volumes, and the two series' generating units and measurement bases have not been reconciled. The gap may include forecast error, but it cannot be read as forecast error.
 - Source anomalies are kept as published and listed, never interpolated.
 

@@ -52,7 +52,7 @@ Each row carries three provenance columns:
 | `available_at_utc` | earliest time the row may be treated as known (null if it cannot be established) |
 | `available_at_basis` | where that time comes from: the source's publish timestamp, a conservative bound from a publication date, or unknown |
 
-Forecast tables keep every vintage, each with `published_at_utc`. Settlement prices and constraint costs are latest revisions at retrieval and have unknown availability. Use them as outcomes or targets, not as information available at a decision time.
+Forecast tables keep every vintage, each with `published_at_utc`. Settlement prices and constraint costs are the versions the sources returned at retrieval, and when they first became available is unknown. Use them as outcomes or targets, not as information available at a decision time. System prices settle imbalances after delivery; nobody could trade at them in advance.
 
 ## Forecast features at a decision time
 
@@ -109,7 +109,7 @@ There are two different properties.
 Further limits:
 
 - The source publish times are taken as published. A vintage that Elexon or NESO later deleted or replaced cannot be recovered from a retrieval made in 2026.
-- System prices and constraint costs are latest revisions. Their earlier values, and the times those values were first published, are not in this release.
+- System prices and constraint costs are single versions, as returned in November 2026. Most prices were created about a day after delivery and may differ from final settlement values. Other versions, and first-publication times, are not in this release (see issue 5 in [data_quality.md](data_quality.md)).
 - The wind forecast and metered wind have not been reconciled as like-for-like, so `wind_forecast` minus `wind_outturn` cannot be read as forecast error. It may contain forecast error alongside definitional differences. See [data_quality.md](data_quality.md).
 
 ## Command line

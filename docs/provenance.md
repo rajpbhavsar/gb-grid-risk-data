@@ -39,7 +39,7 @@ Every row carries `source_dataset`, `source_snapshot` (path relative to the raw 
 
 | Source | Revision behaviour | How it is handled |
 |---|---|---|
-| Elexon system prices | Recalculated through settlement runs, up to the final dispute run more than a year later; endpoint returns latest only | `ex_post_revisable`; periodic `--refresh` vintages |
+| Elexon system prices | Recalculated through settlement runs, up to the final dispute run more than a year later; the endpoint returns one version without naming the run | `ex_post_revisable`; periodic `--refresh` vintages |
 | NESO constraint breakdown | Refreshed when action tags change post event | `ex_post_revisable`; weekly `--refresh` recommended for the open financial year |
 | NESO boundary limits | Rolling republication; historical corrections possible | `--refresh` snapshots; `publication_date` kept per row |
 | Elexon WINDFOR / NDF | Each vintage has its own publish time | all vintages kept |

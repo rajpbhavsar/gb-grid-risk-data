@@ -8,7 +8,7 @@ All timestamps are timezone-aware UTC (`timestamp[us, tz=UTC]`). Settlement date
 
 | Table | Measure | Kind of quantity | Information class | Grain |
 |---|---|---|---|---|
-| `system_prices` | System Sell/Buy Price, NIV, accepted volumes | **Settlement** outcome (ex post, revised across settlement runs) | `ex_post_revisable` | settlement period |
+| `system_prices` | System Sell/Buy Price, NIV, accepted volumes | **Settlement** outcome (ex post, may be revised; settlement run not identified) | `ex_post_revisable` | settlement period |
 | `wind_outturn` | Metered wind generation (FUELHH) | **Physical observation** | `ex_post_observation` | settlement period |
 | `demand_outturn` | Initial national / transmission demand (INDO, ITSDO) | **Physical observation** (initial estimate) | `ex_post_observation` | settlement period |
 | `wind_forecast` | NESO wind generation forecast (WINDFOR) | **Forecast** with BMRS publish time | `forecast_published` | publish time x target hour |
@@ -61,7 +61,7 @@ Generated from `src/gbgrid/schemas.py` (`gbgrid schema`); a test keeps this sect
 
 ### `system_prices`
 
-GB imbalance (system) prices and balancing volumes; latest settlement run at retrieval.  
+GB imbalance (system) prices and balancing volumes; as returned by Elexon at retrieval (settlement run not identified).  
 **Source:** `elexon:DISEBSP`; **Grain:** settlement_date x settlement_period; **Primary key:** `settlement_date, settlement_period`
 
 | Column | Type | Unit | Description |
